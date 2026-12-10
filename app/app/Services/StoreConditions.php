@@ -9,7 +9,7 @@ class StoreConditions {
             if($store->exists)$store=Store::whereKey($store->id)->lockForUpdate()->firstOrFail();
             $previousVisibility=$store->visibilityPercent();
             $before=$store->default_condition;$store->fill($values);
-            $formatChanged=$store->isDirty(['default_format','cd_format_categories','vinyl_format_categories','category_format_fallback']);
+            $formatChanged=$store->default_format==='category' || $store->isDirty(['default_format','cd_format_categories','vinyl_format_categories','category_format_fallback']);
             $rulesChanged=$store->isDirty(['new_condition_categories','used_condition_categories','category_condition_fallback']);
             $store->save();$mode=$store->default_condition;$changed=[];
             if(in_array($mode,['new','used'])){

@@ -9,20 +9,25 @@ class StoreFormats
 {
     public function parse(Store $store, string $title, string $metadata = '', array $source = [], string $description = ''): array
     {
-        $fallback=$store->default_format??'unknown';
-        unset($source['store_category_format']);
-        if($fallback==='category') {
-            $categories=app(CategoryConditions::class);
-            $keys=$categories->categoryKeys($source);
-            if($keys||isset($source['categories']))$source['categories']=$keys;
-            $cd=(bool)array_intersect($keys,$categories->rules($store->cd_format_categories));
-            $vinyl=(bool)array_intersect($keys,$categories->rules($store->vinyl_format_categories));
-            if($cd||$vinyl)$source['store_category_format']=$cd&&$vinyl?'ambiguous':($cd?'cd':'vinyl');
-            $fallback=$keys&&!$cd&&!$vinyl?($store->category_format_fallback??'unknown'):'unknown';
-        }
-        $parsed=app(ProductNormalizer::class)->parse($title,$metadata,'unknown',$source,$description,$fallback);
-        if($store->default_format==='category' && $parsed['format_evidence']===ProductClassifier::STORE_FORMAT_EVIDENCE)
-            $parsed['format_evidence']=ProductClassifier::CATEGORY_FALLBACK_EVIDENCE;
+        $mode=$store->default_format??'unknown';
+        unset($source['store_category_format'],$source['defer_category_format']);
+        if($mode!=='category')return app(ProductNormalizer::class)->parse($title,$metadata,'unknown',$source,$description,$mode);
+
+        $categories=app(CategoryConditions::class);
+        $keys=$categories->categoryKeys($source);
+        if($keys||isset($source['categories']))$source['categories']=$keys;
+        // Categories still participate in exclusions, but their format is resolved in step 2.
+        if($source)$source['defer_category_format']=true;
+        $parsed=app(ProductNormalizer::class)->parse($title,$metadata,'unknown',$source,$description);
+        if($parsed['excluded_reason'] || $parsed['format']!=='unknown' || $parsed['format_evidence']===ProductClassifier::CONFLICT_EVIDENCE)return $parsed;
+
+        $cd=(bool)array_intersect($keys,$categories->rules($store->cd_format_categories));
+        $vinyl=(bool)array_intersect($keys,$categories->rules($store->vinyl_format_categories));
+        if($cd&&$vinyl)return array_replace($parsed,['format_evidence'=>ProductClassifier::CATEGORY_CONFLICT_EVIDENCE]);
+        if($cd||$vinyl)return array_replace($parsed,['format'=>$cd?'cd':'vinyl','format_evidence'=>ProductClassifier::CATEGORY_FORMAT_EVIDENCE]);
+
+        $fallback=$store->category_format_fallback??'unknown';
+        if(in_array($fallback,['cd','vinyl'],true))return array_replace($parsed,['format'=>$fallback,'format_evidence'=>ProductClassifier::CATEGORY_FALLBACK_EVIDENCE]);
         return $parsed;
     }
 
@@ -37,7 +42,7 @@ class StoreFormats
                     $source = $offer->source_metadata ?? [];
                     $parsed = $this->parse($store,$offer->title,'',$source,$offer->description??'');
                     if ($parsed['excluded_reason']) { continue; }
-                    if($parsed['format']==='unknown' && $offer->format!=='unknown' && !in_array($offer->format_evidence,$managedEvidence,true) && $parsed['format_evidence']!==ProductClassifier::CATEGORY_CONFLICT_EVIDENCE)continue;
+                    if($parsed['format']==='unknown' && $offer->format!=='unknown' && !in_array($offer->format_evidence,$managedEvidence,true) && !in_array($parsed['format_evidence'],[ProductClassifier::CATEGORY_CONFLICT_EVIDENCE,ProductClassifier::CONFLICT_EVIDENCE],true))continue;
                     if ($offer->format !== $parsed['format']) { $changed[] = $offer->id; }
                     $offer->update(['format' => $parsed['format'], 'format_evidence' => $parsed['format_evidence']]);
                 }

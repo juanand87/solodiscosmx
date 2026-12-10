@@ -31,8 +31,8 @@ class CategoryFormatsTest extends TestCase
         $this->assertSame('unknown',$this->parse($store,['categories'=>['Otra edición analógica especial']])['format']);
         $store->update(['category_format_fallback'=>'cd']);
         $this->assertSame('cd',$this->parse($store,['categories'=>['Otros']])['format']);
-        $this->assertSame('unknown',$this->parse($store,[])['format']);
-        $this->assertSame('unknown',$this->parse($store,['tags'=>['Otros']])['format']);
+        $this->assertSame('cd',$this->parse($store,[])['format']);
+        $this->assertSame('cd',$this->parse($store,['tags'=>['Otros']])['format']);
         $conflict=$this->parse($store,['categories'=>['Audioteca compacta','Edición analógica']]);
         $this->assertSame('unknown',$conflict['format']);
         $this->assertSame(ProductClassifier::CATEGORY_CONFLICT_EVIDENCE,$conflict['format_evidence']);
@@ -44,6 +44,8 @@ class CategoryFormatsTest extends TestCase
         $this->assertSame('cd',$this->parse($store,$categories,'Artist - Album CD')['format']);
         $this->assertSame('cd',$this->parse($store,$categories+['variant_title'=>'CD'])['format']);
         $this->assertSame('cd',$this->parse($store,$categories+['product_type'=>'CD'])['format']);
+        $this->assertSame('cd',$this->parse($store,$categories+['tags'=>['CD']])['format']);
+        $this->assertSame('cd',$this->parse($store,$categories+['reference_format'=>'cd'])['format']);
         $this->assertSame('cd',app(StoreFormats::class)->parse($store,'Artist - Album','CD')['format']);
         $this->assertSame('cd',$this->parse($store,$categories+['attributes'=>['Formato: CD']])['format']);
         $this->assertSame('cd',app(StoreFormats::class)->parse($store,'Artist - Album','',$categories,'Formato: CD')['format']);
@@ -51,6 +53,42 @@ class CategoryFormatsTest extends TestCase
         $this->assertSame('unknown',$this->parse($store,$categories,'Artist - Album (LP+CD)')['format']);
         $excluded=$this->parse($store,$categories+['product_type'=>'Tornamesa']);
         $this->assertNotNull($excluded['excluded_reason']);$this->assertSame('unknown',$excluded['format']);
+    }
+
+    public function test_detection_then_categories_then_fallback_even_when_categories_are_absent(): void
+    {
+        $store=$this->store();$store->update(['category_format_fallback'=>'cd']);
+        $detected=$this->parse($store,['categories'=>['Edición analógica'],'tags'=>['CD']]);
+        $this->assertSame('cd',$detected['format']);
+        $this->assertNotSame(ProductClassifier::CATEGORY_FORMAT_EVIDENCE,$detected['format_evidence']);
+        $category=$this->parse($store,['categories'=>['Edición analógica']]);
+        $this->assertSame('vinyl',$category['format']);
+        $this->assertSame(ProductClassifier::CATEGORY_FORMAT_EVIDENCE,$category['format_evidence']);
+        foreach([[],['categories'=>[]],['categories'=>['Sin coincidencia']]] as $source){
+            $parsed=$this->parse($store,$source);
+            $this->assertSame('cd',$parsed['format']);
+            $this->assertSame(ProductClassifier::CATEGORY_FALLBACK_EVIDENCE,$parsed['format_evidence']);
+        }
+        $store->update(['category_format_fallback'=>'vinyl']);
+        $this->assertSame('vinyl',$this->parse($store,[])['format']);
+        $this->assertSame('unknown',$this->parse($store,['tags'=>['CD','Vinilo']])['format']);
+        $this->assertSame('unknown',$this->parse($store,['categories'=>['Audioteca compacta','Edición analógica']])['format']);
+        $store->update(['category_format_fallback'=>'unknown']);
+        $this->assertSame('unknown',$this->parse($store,[])['format']);
+    }
+
+    public function test_saving_existing_settings_applies_the_fallback_without_categories_but_keeps_manual_corrections(): void
+    {
+        $store=$this->store();$store->update(['category_format_fallback'=>'vinyl']);
+        $data=['store_id'=>$store->id,'title'=>'Artist - Album','format'=>'unknown','condition'=>'new','price'=>800,'currency'=>'CLP','availability'=>'in_stock','url'=>$store->url.'/product','checked_at'=>now()];
+        $offer=Offer::create($data+['external_id'=>'1']);
+        $manual=Offer::create(['external_id'=>'2','reviewed'=>true]+$data);
+        app(StoreConditions::class)->configure($store,[]);
+        $this->assertSame('vinyl',$offer->fresh()->format);
+        $this->assertSame(ProductClassifier::CATEGORY_FALLBACK_EVIDENCE,$offer->fresh()->format_evidence);
+        $this->assertSame('unknown',$manual->fresh()->format);
+        $this->assertDatabaseCount('offer_events',0);
+        $this->assertDatabaseCount('offer_observations',0);
     }
 
     public function test_rule_changes_reclassify_existing_offers_without_changing_condition_price_stock_or_manual_corrections(): void
