@@ -3,6 +3,7 @@ namespace App\Services;
 use Illuminate\Support\Str;
 
 class ProductClassifier {
+    public const STORE_FORMAT_EVIDENCE = 'Formato de respaldo configurado en la tienda';
     private function text(string $value): string { return Str::lower(Str::ascii(html_entity_decode(strip_tags($value),ENT_QUOTES|ENT_HTML5,'UTF-8'))); }
     private function format(string $text): string {
         $text=$this->text($text);
@@ -10,7 +11,7 @@ class ProductClassifier {
         $vinyl=preg_match('/\b(vinilos?|vinyls?|lp|[1-9]\d*\s*lp)\b/',$text);
         return $cd && $vinyl?'ambiguous':($cd?'cd':($vinyl?'vinyl':'unknown'));
     }
-    public function classify(string $title,string $metadata='',string $description='',array $source=[]): array {
+    public function classify(string $title,string $metadata='',string $description='',array $source=[],string $defaultFormat='unknown'): array {
         if (!empty($source['catalog_exclusion'])) return ['format'=>'unknown','excluded_reason'=>$source['catalog_exclusion'],'format_evidence'=>null];
         $type=$this->text((string)($source['product_type']??''));
         $body=$this->text($description); $name=$this->text($title);
@@ -63,6 +64,8 @@ class ProductClassifier {
         if ($format==='unknown' && in_array($source['reference_format']??'', ['cd','vinyl']))
             return ['format'=>$source['reference_format'],'excluded_reason'=>null,'format_evidence'=>'Formato de una coincidencia única por GTIN en otra tienda'];
         if ($format==='unknown' && preg_match('/\bformato\s*:\s*(cd|vinilo|vinyl|[1-9]?\s*lp)\b/',$body,$match)) $format=$this->format($match[1]);
+        if ($format==='unknown' && in_array($defaultFormat,['cd','vinyl'],true))
+            return ['format'=>$defaultFormat,'excluded_reason'=>null,'format_evidence'=>self::STORE_FORMAT_EVIDENCE];
         return ['format'=>$format==='ambiguous'?'unknown':$format,'excluded_reason'=>null,
             'format_evidence'=>in_array($format,['cd','vinyl'])?'Formato explícito en título, categorías o campo Formato':'Sin evidencia suficiente o formatos contradictorios'];
     }

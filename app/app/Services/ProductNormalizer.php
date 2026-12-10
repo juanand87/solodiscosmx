@@ -2,8 +2,8 @@
 namespace App\Services;
 use Illuminate\Support\Str;
 class ProductNormalizer {
-    public function parse(string $title, string $metadata = '', string $default = 'unknown',array $source=[],string $description=''): array {
-        $classification=(new ProductClassifier)->classify($title,$metadata,$description,$source);
+    public function parse(string $title, string $metadata = '', string $default = 'unknown',array $source=[],string $description='',string $defaultFormat='unknown'): array {
+        $classification=(new ProductClassifier)->classify($title,$metadata,$description,$source,$defaultFormat);
         $conditionText=$this->conditionContext($metadata);
         $used = preg_match('/\b(usados?|usadas?|used|segunda mano|preowned)\b/', $conditionText);
         $new = preg_match('/\b(nuevos?|nuevas?|new|sellados?|sealed)\b/', $conditionText);

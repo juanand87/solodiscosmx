@@ -3,6 +3,21 @@ namespace Tests\Unit;
 use App\Services\ProductClassifier;
 use PHPUnit\Framework\TestCase;
 class ProductClassifierTest extends TestCase {
+    public function test_store_format_is_only_a_fallback_and_does_not_override_evidence_conflicts_or_exclusions(): void {
+        $classifier=new ProductClassifier;
+        foreach(['cd','vinyl'] as $format){
+            $this->assertSame($format,$classifier->classify('Artist - Album','','',[],$format)['format']);
+        }
+        $this->assertSame('cd',$classifier->classify('Artist - Album CD','','',[],'vinyl')['format']);
+        $this->assertSame('vinyl',$classifier->classify('Artist - Album','','Formato: vinilo',[],'cd')['format']);
+        $this->assertSame('unknown',$classifier->classify('Artist - Album (LP+CD)','','',[],'cd')['format']);
+        $this->assertSame('unknown',$classifier->classify('Artist - Album','','',['product_type'=>'CD Vinyl'],'cd')['format']);
+        foreach(['Libro - Historia','Tornamesa USB','Artist - Album - DVD'] as $title){
+            $parsed=$classifier->classify($title,'','',[],'vinyl');
+            $this->assertSame('unknown',$parsed['format']);$this->assertNotNull($parsed['excluded_reason']);
+        }
+        $this->assertSame('unknown',$classifier->classify('Artist - Album')['format']);
+    }
     public function test_multi_digit_cd_counts_and_lp_artist_are_not_misclassified(): void {
         $c=new ProductClassifier;
         $this->assertSame('cd',$c->classify('Artist – Album (56CD)')['format']);

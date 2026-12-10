@@ -262,11 +262,11 @@ class CatalogImporter {
             if ($identity) { $source['artist']=$identity['artist'];$source['album']=$identity['album']; }
         }
         if (!$title || !$external) throw new RuntimeException('Producto sin título o identificador.');
-        $parsed=$this->normalizer->parse($title,$metadata,'unknown',$source,$description);
         if (preg_match('/\b(preventa|pre[ -]?order)\b/iu',$title.' '.$metadata)) $stock='preorder';
-        return DB::transaction(function() use($store,$external,$title,$description,$url,$image,$price,$stock,$currency,$parsed,$source,$isNeedle) {
+        return DB::transaction(function() use($store,$external,$title,$description,$url,$image,$price,$stock,$currency,$metadata,$source,$isNeedle) {
             $conditionStore=Store::whereKey($store->id)->lockForUpdate()->firstOrFail();
             $conditionMode=$conditionStore->default_condition;
+            $parsed=$this->normalizer->parse($title,$metadata,'unknown',$source,$description,$conditionStore->default_format??'unknown');
             // Serialize catalogue refreshes with automatic identity association so a
             // scrape cannot overwrite an identification committed during its save.
             $offer=Offer::where(['store_id'=>$store->id,'external_id'=>$external])->lockForUpdate()->first()

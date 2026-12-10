@@ -66,6 +66,7 @@ class AdminController extends Controller {
         };
         $data=$r->validate([...app(\App\Services\StoreSocialLinks::class)->rules(),'name'=>'required|string|max:150','url'=>['bail','required','url:http,https','max:255',$duplicateRule],'platform'=>['required',Rule::in(['shopify','woocommerce','bsale','cdmania','prestashop','jumpseller'])],
             'currency'=>['required',Rule::in(['CLP','USD','EUR'])],'default_condition'=>['required',Rule::in(['unknown','new','used','category'])],
+            'default_format'=>['sometimes','required',Rule::in(['unknown','cd','vinyl'])],
             'new_condition_categories'=>'nullable|string|max:5000','used_condition_categories'=>'nullable|string|max:5000',
             'category_condition_fallback'=>['sometimes','required',Rule::in(['unknown','new','used'])],
             'interval_hours'=>'required|integer|min:6|max:168','active'=>'sometimes|boolean','logo_url'=>[Rule::excludeIf(fn()=>$r->hasFile('logo_file')),'nullable','url:http,https','max:2000'],'logo_file'=>'nullable|image|mimes:png,jpg,jpeg,webp|max:2048|dimensions:max_width=3000,max_height=3000','commercial_agreement_active'=>'sometimes|boolean',

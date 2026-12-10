@@ -4,6 +4,10 @@ Versión mexicana basada en SoloDiscos.cl. Repositorio: https://github.com/juana
 
 La base inicial es una copia completa de `solodiscos` (estructura y datos); conserva el catálogo y la configuración de Chile hasta su adaptación a México. El respaldo y los datos permanecen fuera de Git. Conservar la clave `APP_KEY` original al importar esta réplica: hay campos cifrados que dependen de ella. Las sesiones y cachés de MX usan nombres propios.
 
+## Formato de respaldo por tienda
+
+En alta y edición de tiendas, «Formato de respaldo» permite elegir detección automática, CD o vinilo cuando no hay evidencia del formato. Se conserva el formato explícito del producto, los casos contradictorios, las exclusiones de accesorios y las correcciones manuales. Al cambiar el respaldo, se revisan los productos sin formato y los clasificados antes con ese respaldo, sin generar movimientos de precio o stock. Volver a detección automática retira el respaldo de esos productos. Aplicar `php artisan migrate --force` desde `app/` después de actualizar el código.
+
 ## CDManía: conector específico para Next.js / NestJS
 
 La plataforma `cdmania` consulta la API pública que utiliza `https://cdmania.cl`, con el identificador de esa tienda fijado en `CdmaniaCatalog`. No es un conector universal para Next.js ni NestJS. El dominio con `www` se normaliza al dominio final sin `www`. Para incorporarla después de actualizar el código, ejecutar desde `app/`:
