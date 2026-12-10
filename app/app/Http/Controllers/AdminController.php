@@ -66,7 +66,9 @@ class AdminController extends Controller {
         };
         $data=$r->validate([...app(\App\Services\StoreSocialLinks::class)->rules(),'name'=>'required|string|max:150','url'=>['bail','required','url:http,https','max:255',$duplicateRule],'platform'=>['required',Rule::in(['shopify','woocommerce','bsale','cdmania','prestashop','jumpseller'])],
             'currency'=>['required',Rule::in(['CLP','USD','EUR'])],'default_condition'=>['required',Rule::in(['unknown','new','used','category'])],
-            'default_format'=>['sometimes','required',Rule::in(['unknown','cd','vinyl'])],
+            'default_format'=>['sometimes','required',Rule::in(['unknown','cd','vinyl','category'])],
+            'cd_format_categories'=>'nullable|string|max:5000','vinyl_format_categories'=>'nullable|string|max:5000',
+            'category_format_fallback'=>['sometimes','required',Rule::in(['unknown','cd','vinyl'])],
             'new_condition_categories'=>'nullable|string|max:5000','used_condition_categories'=>'nullable|string|max:5000',
             'category_condition_fallback'=>['sometimes','required',Rule::in(['unknown','new','used'])],
             'interval_hours'=>'required|integer|min:6|max:168','active'=>'sometimes|boolean','logo_url'=>[Rule::excludeIf(fn()=>$r->hasFile('logo_file')),'nullable','url:http,https','max:2000'],'logo_file'=>'nullable|image|mimes:png,jpg,jpeg,webp|max:2048|dimensions:max_width=3000,max_height=3000','commercial_agreement_active'=>'sometimes|boolean',
@@ -81,6 +83,13 @@ class AdminController extends Controller {
              'commercial_agreement_signed_at.before_or_equal'=>'La fecha de firma no puede ser posterior a hoy.']);
         if($data['platform']==='prestashop'&&$data['url']!==\App\Services\PrestashopCatalog::URL)throw ValidationException::withMessages(['url'=>'El conector PrestaShop está adaptado para https://elevenstore.cl/elevenstore.']);
         if($data['platform']==='cdmania'&&$data['url']!==\App\Services\CdmaniaCatalog::URL)throw ValidationException::withMessages(['url'=>'El conector CDManía es específico para https://cdmania.cl.']);
+        if(($data['default_format']??null)==='category'){
+            $categories=app(\App\Services\CategoryConditions::class);
+            $cd=$categories->rules($data['cd_format_categories']??null);
+            $vinyl=$categories->rules($data['vinyl_format_categories']??null);
+            if(!$cd&&!$vinyl)throw ValidationException::withMessages(['cd_format_categories'=>'Indica al menos una categoría de CDs o vinilos.']);
+            if(array_intersect($cd,$vinyl))throw ValidationException::withMessages(['vinyl_format_categories'=>'Una misma categoría no puede indicar CD y vinilo a la vez.']);
+        }
         if($data['default_condition']==='category'){
             $categories=app(\App\Services\CategoryConditions::class);
             $new=$categories->rules($data['new_condition_categories']??null);

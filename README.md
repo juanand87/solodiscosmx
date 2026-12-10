@@ -8,6 +8,12 @@ La base inicial es una copia completa de `solodiscos` (estructura y datos); cons
 
 En alta y edición de tiendas, «Formato de respaldo» permite elegir detección automática, CD o vinilo cuando no hay evidencia del formato. Se conserva el formato explícito del producto, los casos contradictorios, las exclusiones de accesorios y las correcciones manuales. Al cambiar el respaldo, se revisan los productos sin formato y los clasificados antes con ese respaldo, sin generar movimientos de precio o stock. Volver a detección automática retira el respaldo de esos productos. Aplicar `php artisan migrate --force` desde `app/` después de actualizar el código.
 
+## Formato por categoría
+
+En «Formato de respaldo», elegir «Identificar formato por categoría» y completar «Categorías de CDs» y «Categorías de vinilos», con nombres o slugs exactos, uno por línea. Las listas no pueden compartir una categoría después de normalizar tildes, mayúsculas y guiones. Se conservan los formatos explícitos, las correcciones manuales y los productos excluidos. Sin formato explícito, coincidir con ambas listas deja el producto sin especificar para revisión. Si no coincide ninguna, se continúa con la detección automática y, opcionalmente, un respaldo CD/vinilo; este respaldo requiere categorías recibidas del producto. La condición nuevo/usado es independiente. Al guardar se revisan las publicaciones automáticas existentes, sin simular movimientos de precio o stock. Aplicar `php artisan migrate --force` desde `app/` tras actualizar.
+
+WooCommerce aporta categorías, Bsale la colección consultada y Shopify solo la colección que se recorre expresamente. El catálogo Shopify general y `/collections/all` no permiten deducir todas las colecciones de cada producto. Las etiquetas no se usan como categorías de estas reglas.
+
 ## Ballena Records: páginas cortas en Shopify
 
 Registrar la tienda con `https://ballenarecords.com`, sin `/collections/all`. Su catálogo público puede devolver menos de 100 productos en una página intermedia: se comprobó una segunda página de 85 seguida de otra de 100. La opción `scraping.shopify_catalogs` hace que esta tienda continúe hasta una página vacía, con límite de páginas y control de identificadores repetidos antes de inferir ausencias. Actualizar el código, ejecutar `php artisan config:clear` desde `app/` y volver a extraer. No requiere migraciones. Los productos sin stock que no se habían importado se siguen omitiendo; el total público no equivale al total de ofertas publicables.

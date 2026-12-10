@@ -140,7 +140,7 @@ class CatalogImporter {
                             $metadata=($product['product_type']??'').' '.(is_array($product['tags']??null)?implode(' ',$product['tags']):($product['tags']??''));
                             $seen[]=$this->save($store,$id,trim($title),$metadata,$product['body_html']??'',rtrim($store->url,'/').'/products/'.($product['handle']??'').'?variant='.$id,
                                 $product['images'][0]['src']??null,$variant['price']??null,array_key_exists('available',$variant)?($variant['available']?'in_stock':'out_of_stock'):'unknown',$store->currency,
-                            ['product_type'=>$product['product_type']??'','vendor'=>$product['vendor']??'','reported_stock_quantity'=>(!array_key_exists('inventory_management',$variant) || $variant['inventory_management'])?($variant['inventory_quantity']??null):null,'tags'=>is_array($product['tags']??null)?$product['tags']:explode(',',$product['tags']??''),'sku'=>$variant['sku']??null,'barcode'=>$variant['barcode']??null,'variant_title'=>($variant['title']??'')==='Default Title'?'':($variant['title']??'')]);
+                            ['product_type'=>$product['product_type']??'','vendor'=>$product['vendor']??'','collection'=>$shopifyCollections?$slug:null,'reported_stock_quantity'=>(!array_key_exists('inventory_management',$variant) || $variant['inventory_management'])?($variant['inventory_quantity']??null):null,'tags'=>is_array($product['tags']??null)?$product['tags']:explode(',',$product['tags']??''),'sku'=>$variant['sku']??null,'barcode'=>$variant['barcode']??null,'variant_title'=>($variant['title']??'')==='Default Title'?'':($variant['title']??'')]);
                         }
                     } elseif (in_array($store->platform,['bsale','cdmania','prestashop','jumpseller'],true)) {
                         if(isset($sharedProducts[$product['id']]))continue;
@@ -278,7 +278,7 @@ class CatalogImporter {
         return DB::transaction(function() use($store,$external,$title,$description,$url,$image,$price,$stock,$currency,$metadata,$source,$isNeedle) {
             $conditionStore=Store::whereKey($store->id)->lockForUpdate()->firstOrFail();
             $conditionMode=$conditionStore->default_condition;
-            $parsed=$this->normalizer->parse($title,$metadata,'unknown',$source,$description,$conditionStore->default_format??'unknown');
+            $parsed=app(StoreFormats::class)->parse($conditionStore,$title,$metadata,$source,$description);
             // Serialize catalogue refreshes with automatic identity association so a
             // scrape cannot overwrite an identification committed during its save.
             $offer=Offer::where(['store_id'=>$store->id,'external_id'=>$external])->lockForUpdate()->first()

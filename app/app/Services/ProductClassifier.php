@@ -4,6 +4,9 @@ use Illuminate\Support\Str;
 
 class ProductClassifier {
     public const STORE_FORMAT_EVIDENCE = 'Formato de respaldo configurado en la tienda';
+    public const CATEGORY_FORMAT_EVIDENCE = 'Formato identificado por las categorías configuradas en la tienda';
+    public const CATEGORY_CONFLICT_EVIDENCE = 'Categorías de CD y vinilo coincidentes: requiere revisión';
+    public const CATEGORY_FALLBACK_EVIDENCE = 'Formato de respaldo por categoría configurado en la tienda';
     private function text(string $value): string { return Str::lower(Str::ascii(html_entity_decode(strip_tags($value),ENT_QUOTES|ENT_HTML5,'UTF-8'))); }
     private function format(string $text): string {
         $text=$this->text($text);
@@ -49,6 +52,20 @@ class ProductClassifier {
         if ($typeFormat==='ambiguous' || $variantFormat==='ambiguous') return ['format'=>'unknown','excluded_reason'=>null,'format_evidence'=>'Formatos contradictorios: requiere revisión'];
         if (in_array($source['declared_primary_format']??'',['cd','vinyl'])) return ['format'=>$source['declared_primary_format'],'excluded_reason'=>null,
             'format_evidence'=>$source['declared_format_evidence']??'Formato principal explícito'];
+
+        if(isset($source['store_category_format'])) {
+            $hint=$source['store_category_format'];
+            $titleFormat=$this->format($title);
+            if(in_array($titleFormat,['cd','vinyl'],true))return ['format'=>$titleFormat,'excluded_reason'=>null,'format_evidence'=>'Formato explícito en el título'];
+            if($titleFormat==='ambiguous')return ['format'=>'unknown','excluded_reason'=>null,'format_evidence'=>'Formatos contradictorios: requiere revisión'];
+            $attributeFormat=$this->format(implode(' ',$source['attributes']??[]));
+            if(in_array($attributeFormat,['cd','vinyl'],true))return ['format'=>$attributeFormat,'excluded_reason'=>null,'format_evidence'=>'Formato explícito en atributos del producto'];
+            if($attributeFormat==='ambiguous')return ['format'=>'unknown','excluded_reason'=>null,'format_evidence'=>'Formatos contradictorios: requiere revisión'];
+            if(preg_match('/\bformato\s*:\s*(cd|vinilo|vinyl|[1-9]?\s*lp)\b/',$body,$match))
+                return ['format'=>$this->format($match[1]),'excluded_reason'=>null,'format_evidence'=>'Campo Formato explícito del producto'];
+            if($hint==='ambiguous')return ['format'=>'unknown','excluded_reason'=>null,'format_evidence'=>self::CATEGORY_CONFLICT_EVIDENCE];
+            if(in_array($hint,['cd','vinyl'],true))return ['format'=>$hint,'excluded_reason'=>null,'format_evidence'=>self::CATEGORY_FORMAT_EVIDENCE];
+        }
 
         if ($source['prefer_title_format']??false) {
             if (preg_match('/(?:\s[-–—]\s*|\|\s*)(CDS?|VINILOS?|VINYL|LP)\s*$/iu',$title,$label)

@@ -12,7 +12,7 @@ class CategoryConditions {
         ))));
     }
 
-    public function identify(Store $store, array $source): string {
+    public function categoryKeys(array $source): array {
         $categories=$source['categories']??[];
         if(!is_array($categories))$categories=[$categories];
         $names=[];
@@ -23,7 +23,11 @@ class CategoryConditions {
         foreach($source['category_slugs']??[] as $slug)if(is_string($slug))$names[]=$slug;
         // Bsale exposes the collection used to retrieve the product.
         if(is_string($source['collection']??null))$names[]=$source['collection'];
-        $keys=$this->rules(implode("\n",$names));
+        return $this->rules(implode("\n",$names));
+    }
+
+    public function identify(Store $store, array $source): string {
+        $keys=$this->categoryKeys($source);
         $new=(bool)array_intersect($keys,$this->rules($store->new_condition_categories));
         $used=(bool)array_intersect($keys,$this->rules($store->used_condition_categories));
         if(!$keys || ($new && $used))return 'unknown';

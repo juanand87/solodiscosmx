@@ -7,16 +7,37 @@ use Illuminate\Support\Facades\DB;
 
 class StoreFormats
 {
+    public function parse(Store $store, string $title, string $metadata = '', array $source = [], string $description = ''): array
+    {
+        $fallback=$store->default_format??'unknown';
+        unset($source['store_category_format']);
+        if($fallback==='category') {
+            $categories=app(CategoryConditions::class);
+            $keys=$categories->categoryKeys($source);
+            if($keys||isset($source['categories']))$source['categories']=$keys;
+            $cd=(bool)array_intersect($keys,$categories->rules($store->cd_format_categories));
+            $vinyl=(bool)array_intersect($keys,$categories->rules($store->vinyl_format_categories));
+            if($cd||$vinyl)$source['store_category_format']=$cd&&$vinyl?'ambiguous':($cd?'cd':'vinyl');
+            $fallback=$keys&&!$cd&&!$vinyl?($store->category_format_fallback??'unknown'):'unknown';
+        }
+        $parsed=app(ProductNormalizer::class)->parse($title,$metadata,'unknown',$source,$description,$fallback);
+        if($store->default_format==='category' && $parsed['format_evidence']===ProductClassifier::STORE_FORMAT_EVIDENCE)
+            $parsed['format_evidence']=ProductClassifier::CATEGORY_FALLBACK_EVIDENCE;
+        return $parsed;
+    }
+
     public function reclassify(Store $store): void
     {
         $changed = [];
+        $managedEvidence=[ProductClassifier::STORE_FORMAT_EVIDENCE,ProductClassifier::CATEGORY_FORMAT_EVIDENCE,ProductClassifier::CATEGORY_CONFLICT_EVIDENCE,ProductClassifier::CATEGORY_FALLBACK_EVIDENCE];
         $store->offers()->where('reviewed', false)->whereNull('excluded_reason')
-            ->where(fn ($query) => $query->where('format', 'unknown')->orWhere('format_evidence', ProductClassifier::STORE_FORMAT_EVIDENCE))
-            ->lockForUpdate()->chunkById(200, function ($offers) use ($store, &$changed) {
+            ->when($store->default_format!=='category',fn($query)=>$query->where(fn($query)=>$query->where('format','unknown')->orWhereIn('format_evidence',$managedEvidence)))
+            ->lockForUpdate()->chunkById(200, function ($offers) use ($store, $managedEvidence, &$changed) {
                 foreach ($offers as $offer) {
                     $source = $offer->source_metadata ?? [];
-                    $parsed = app(ProductNormalizer::class)->parse($offer->title, '', 'unknown', $source, $offer->description ?? '', $store->default_format ?? 'unknown');
+                    $parsed = $this->parse($store,$offer->title,'',$source,$offer->description??'');
                     if ($parsed['excluded_reason']) { continue; }
+                    if($parsed['format']==='unknown' && $offer->format!=='unknown' && !in_array($offer->format_evidence,$managedEvidence,true) && $parsed['format_evidence']!==ProductClassifier::CATEGORY_CONFLICT_EVIDENCE)continue;
                     if ($offer->format !== $parsed['format']) { $changed[] = $offer->id; }
                     $offer->update(['format' => $parsed['format'], 'format_evidence' => $parsed['format_evidence']]);
                 }
