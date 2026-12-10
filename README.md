@@ -1,4 +1,8 @@
-# SoloDiscos
+# SoloDiscos MX
+
+Versión mexicana basada en SoloDiscos.cl. Repositorio: https://github.com/juanand87/solodiscosmx.git. La instalación local usa la base independiente `solodiscosmx` y el puerto 8001 para convivir con la versión chilena.
+
+La base inicial es una copia completa de `solodiscos` (estructura y datos); conserva el catálogo y la configuración de Chile hasta su adaptación a México. El respaldo y los datos permanecen fuera de Git. Conservar la clave `APP_KEY` original al importar esta réplica: hay campos cifrados que dependen de ella. Las sesiones y cachés de MX usan nombres propios.
 
 ## CDManía: conector específico para Next.js / NestJS
 
@@ -61,14 +65,14 @@ Comparador local de CDs y vinilos. Laravel 12, PHP 8.2+, MySQL/MariaDB, vistas B
 Requisitos: Git, PHP 8.2 o superior, Composer y MySQL/MariaDB. Las páginas usan CSS y JavaScript del directorio público, por lo que no es necesario compilar con Node para ejecutar esta versión.
 
 ```powershell
-git clone https://github.com/juanand87/solodiscos.git
-cd solodiscos/app
+git clone https://github.com/juanand87/solodiscosmx.git
+cd solodiscosmx/app
 composer install
 Copy-Item .env.example .env
 php artisan key:generate
 ```
 
-Crea una base MySQL vacía llamada `solodiscos` y ajusta los valores `DB_*` en `app/.env` a tu instalación. Después, desde `app/`:
+Crea una base MySQL vacía llamada `solodiscosmx` y ajusta los valores `DB_*` en `app/.env` a tu instalación. Después, desde `app/`:
 
 ```powershell
 php artisan migrate
@@ -84,12 +88,12 @@ El repositorio contiene código, migraciones, pruebas e imágenes del diseño. L
 
 1. Inicia MySQL desde XAMPP.
 2. Ejecuta `./iniciar-local.ps1` en PowerShell desde esta carpeta. Inicia web, cola de importación y programador; los registros quedan en `.local/`.
-3. Abre [SoloDiscos](http://127.0.0.1:8000) o [Administración](http://127.0.0.1:8000/admin).
+3. Abre [SoloDiscos](http://127.0.0.1:8001) o [Administración](http://127.0.0.1:8001/admin).
 4. La primera visita al acceso permite crear tu administrador local con una contraseña de al menos 12 caracteres. Al crearlo se cierra el registro. No hay una contraseña administrativa predefinida.
 
-La base es `solodiscos` en `127.0.0.1:3306`, usuario `root`, sin contraseña, según la configuración local indicada. Los valores están en `app/.env`, excluido del control de versiones. No publiques esa configuración en producción.
+La base es `solodiscosmx` en `127.0.0.1:3306`, usuario `root`, sin contraseña, según la configuración local indicada. Los valores están en `app/.env`, excluido del control de versiones. No publiques esa configuración en producción.
 
-El directorio público del servidor debe ser `app/public`. El `.htaccess` de la raíz impide que Apache exponga código, dependencias o archivos de configuración; para esta instalación abre el puerto 8000 indicado. No uses la raíz del proyecto como directorio público en producción.
+El directorio público del servidor debe ser `app/public`. El `.htaccess` de la raíz impide que Apache exponga código, dependencias o archivos de configuración; para esta instalación abre el puerto 8001 indicado. No uses la raíz del proyecto como directorio público en producción.
 
 En producción, con `APP_URL` configurado en HTTPS, las peticiones HTTP se redirigen a esa dirección antes de iniciar la sesión y verificar CSRF. Esto evita el error 419 al abrir `/login` por HTTP con `SESSION_SECURE_COOKIE=true`. El servidor debe reconocer correctamente las conexiones HTTPS; la instalación local por HTTP se mantiene accesible. La clave `APP_KEY` y los datos de `.env` se conservan al actualizar el código.
 
@@ -98,7 +102,7 @@ En producción, con `APP_URL` configurado en HTTPS, las peticiones HTTP se redir
 Desde `app/`, en tres terminales:
 
 ```powershell
-php artisan serve --host=127.0.0.1 --port=8000
+php artisan serve --host=127.0.0.1 --port=8001
 php artisan queue:work --sleep=3 --tries=1 --timeout=1800
 php artisan schedule:work
 ```
