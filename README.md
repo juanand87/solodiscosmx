@@ -8,6 +8,10 @@ La base inicial es una copia completa de `solodiscos` (estructura y datos); cons
 
 En alta y edición de tiendas, «Formato de respaldo» permite elegir detección automática, CD o vinilo cuando no hay evidencia del formato. Se conserva el formato explícito del producto, los casos contradictorios, las exclusiones de accesorios y las correcciones manuales. Al cambiar el respaldo, se revisan los productos sin formato y los clasificados antes con ese respaldo, sin generar movimientos de precio o stock. Volver a detección automática retira el respaldo de esos productos. Aplicar `php artisan migrate --force` desde `app/` después de actualizar el código.
 
+## Ballena Records: páginas cortas en Shopify
+
+Registrar la tienda con `https://ballenarecords.com`, sin `/collections/all`. Su catálogo público puede devolver menos de 100 productos en una página intermedia: se comprobó una segunda página de 85 seguida de otra de 100. La opción `scraping.shopify_catalogs` hace que esta tienda continúe hasta una página vacía, con límite de páginas y control de identificadores repetidos antes de inferir ausencias. Actualizar el código, ejecutar `php artisan config:clear` desde `app/` y volver a extraer. No requiere migraciones. Los productos sin stock que no se habían importado se siguen omitiendo; el total público no equivale al total de ofertas publicables.
+
 ## CDManía: conector específico para Next.js / NestJS
 
 La plataforma `cdmania` consulta la API pública que utiliza `https://cdmania.cl`, con el identificador de esa tienda fijado en `CdmaniaCatalog`. No es un conector universal para Next.js ni NestJS. El dominio con `www` se normaliza al dominio final sin `www`. Para incorporarla después de actualizar el código, ejecutar desde `app/`:

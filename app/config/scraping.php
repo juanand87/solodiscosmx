@@ -3,6 +3,8 @@ return ['transport'=>env('SCRAPER_TRANSPORT','http'),
     'cli_php'=>env('SCRAPER_CLI_PHP'),
     'bsale_collections'=>['www.billboard.cl'=>['vinilos','cd']],
     'shopify_collections'=>['latiendanacional.cl'=>['vinilos','cds']],
+    // Ballena returns nonterminal pages smaller than the requested limit of 100.
+    'shopify_catalogs'=>['ballenarecords.com'=>['until_empty'=>true]],
     'woocommerce_catalogs'=>['tocadiscos.cl'=>[
         'page_size'=>10,
         'send_per_page'=>false,

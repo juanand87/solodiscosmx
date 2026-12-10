@@ -31,6 +31,9 @@ class CatalogImporter {
         }
         try {
             $shopifyCollections=$store->platform==='shopify'?(config('scraping.shopify_collections',[])[parse_url($store->url,PHP_URL_HOST)]??[]):[];
+            $shopifyHost=preg_replace('/^www\./i','',parse_url($store->url,PHP_URL_HOST)??'');
+            $shopifyUntilEmpty=$store->platform==='shopify' && (config('scraping.shopify_catalogs',[])[$shopifyHost]['until_empty']??false);
+            $shopifyIds=[];
             $reported=0;$cdmaniaTotal=null;$cdmaniaIds=[];$batchStarted=microtime(true);
             $wooSettings=$store->platform==='woocommerce'?(config('scraping.woocommerce_catalogs',[])[parse_url($store->url,PHP_URL_HOST)]??[]):[];
             $pageSize=match($store->platform){'prestashop'=>60,'jumpseller'=>30,default=>max(1,min(100,(int)($wooSettings['page_size']??100)))};
@@ -117,6 +120,15 @@ class CatalogImporter {
                 }
                 if (!is_array($products) || !array_is_list($products)) throw new RuntimeException('Formato de catálogo inesperado.');
                 if (!$products && $store->platform!=='bsale' && !$shopifyCollections) break;
+                if($shopifyUntilEmpty){
+                    foreach($products as $product){
+                        $id=(string)($product['id']??'');
+                        if($id==='')throw new RuntimeException('Producto Shopify sin identificador. Se conservan las publicaciones ausentes.');
+                        $key=($shopifyCollections?$slug:'catalogue').':'.$id;
+                        if(isset($shopifyIds[$key]))throw new RuntimeException('Shopify repitió productos entre páginas. Recorrido detenido; se conservan las publicaciones ausentes.');
+                        $shopifyIds[$key]=true;
+                    }
+                }
                 foreach ($products as $product) {
                     if ($store->platform==='shopify') {
                         foreach ($product['variants']??[] as $variant) {
@@ -176,7 +188,7 @@ class CatalogImporter {
                         'status'=>'queued','message'=>$store->name.' · '.$batch['category'].' página '.$sourcePage.' procesada. El siguiente lote continuará automáticamente.']);return;
                 }
                 if($store->platform==='cdmania'&&!$batch['has_next'])break;
-                if ($shopifyCollections && count($products)<100) {
+                if ($shopifyCollections && ($shopifyUntilEmpty?!$products:count($products)<100)) {
                     if ((int)$store->shopify_collection+1<count($shopifyCollections)) {
                         $store->update(['shopify_collection'=>(int)$store->shopify_collection+1,'next_page'=>1]);$page=0;sleep(2);continue;
                     }
@@ -188,7 +200,7 @@ class CatalogImporter {
                     }
                     break;
                 }
-                if ($store->platform!=='bsale' && count($products)<$pageSize) break;
+                if ($store->platform!=='bsale' && !$shopifyUntilEmpty && count($products)<$pageSize) break;
                 if ($page===$maxPages) throw new RuntimeException('Límite de 20.000 publicaciones alcanzado; catálogo incompleto.');
                 $store->update(['next_page'=>$page+1]);
                 if($store->platform==='woocommerce'&&!empty($wooSettings['pages_per_batch'])&&($page-$firstPage+1>=(int)$wooSettings['pages_per_batch']
