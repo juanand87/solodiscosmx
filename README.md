@@ -80,7 +80,9 @@ php artisan migrate
 php artisan db:seed --class=InitialStoreSeeder
 ```
 
-Desde la raíz, ejecuta `./iniciar-local.ps1` si utilizas XAMPP en `C:\xampp`; para otras instalaciones usa los comandos de «Ejecutar por separado». La primera visita al administrador permite crear tu usuario. No ejecutes el seeder genérico de Laravel para crear usuarios: contiene únicamente un usuario de ejemplo para desarrollo.
+Desde la raíz, ejecuta `./iniciar-local.ps1` si utilizas XAMPP en `C:\xampp`; para otras instalaciones usa los comandos de «Ejecutar por separado». En el entorno local, la primera visita al administrador desde este equipo permite crear tu usuario. No ejecutes el seeder genérico de Laravel para crear usuarios: contiene únicamente un usuario de ejemplo para desarrollo.
+
+En el hosting, crea el primer administrador desde la Terminal de cPanel, dentro de `app/`, con `php artisan admin:create`. Solicita nombre, correo y contraseña de al menos 12 caracteres con confirmación; la contraseña no se muestra ni se pasa como argumento. Si ya existe un administrador, el comando no crea ni modifica cuentas. Después ingresa en `/login`. El registro web del primer administrador está restringido al entorno local y no se habilita en producción.
 
 El repositorio contiene código, migraciones, pruebas e imágenes del diseño. La configuración `.env`, usuarios, catálogo, historial, colas, cachés, huellas de portadas y respaldos de bases de datos permanecen locales. Para conservar los datos existentes en otra instalación hace falta transferir un respaldo de MySQL por separado. GitHub no inicia ni aloja el servidor PHP o MySQL.
 

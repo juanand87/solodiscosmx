@@ -7,7 +7,11 @@ use Illuminate\Support\Facades\{Auth,Hash,RateLimiter};
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 class AdminController extends Controller {
-    public function login() { return view('auth',['setup'=>!User::exists()]); }
+    public function login(Request $r) {
+        $empty=!User::exists();
+        $setup=$empty && app()->isLocal() && in_array($r->ip(),['127.0.0.1','::1']);
+        return view('auth',['setup'=>$setup,'needsSetup'=>$empty&&!$setup]);
+    }
     public function authenticate(Request $r) {
         $data=$r->validate(['email'=>'required|email','password'=>'required|string']); $key='login:'.$r->ip();
         if (RateLimiter::tooManyAttempts($key,5)) throw ValidationException::withMessages(['email'=>'Demasiados intentos. Espera un minuto.']);
