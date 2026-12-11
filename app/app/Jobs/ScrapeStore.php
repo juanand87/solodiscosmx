@@ -14,9 +14,8 @@ class ScrapeStore implements ShouldQueue {
         $run=ScrapeRun::findOrFail($this->runId);
         if ($run->status==='queued') {
             $importer->run($run);
-            // A delayed continuation looks empty to queue:work --stop-when-empty,
-            // which exits before the next batch becomes available. Keep it ready;
-            // the importer's per-page pauses still pace requests to the store.
+            // queue:drain keeps polling during its bounded cycle so short delays
+            // continue in that worker; longer backoffs are picked up by later cron runs.
             $run->refresh();
             if ($run->status === 'queued') {
                 $minutes = [1=>1, 2=>3, 3=>10][$run->continuation_state['mixup_retries'] ?? $run->continuation_state['connection_retries'] ?? 0] ?? 0;

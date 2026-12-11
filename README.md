@@ -201,7 +201,9 @@ Después de actualizar el código desde GitHub, desde la carpeta `app/` puedes a
 php artisan queue:drain
 ```
 
-El comando termina cuando no hay trabajos listos o al completar el ciclo de 50 segundos. Ese límite se comprueba **entre trabajos**: una extracción iniciada puede tardar más y termina antes de salir. Un bloqueo del sistema operativo impide que dos ejecuciones de este comando atiendan la cola simultáneamente y se libera incluso si termina PHP. No mantengas además otro `queue:work` manual ejecutándose en paralelo.
+El comando mantiene el trabajador consultando la cola durante su ciclo de 50 segundos, aunque temporalmente no haya trabajos listos. Así atiende continuaciones con pausas cortas sin esperar al siguiente cron. Al completar el ciclo termina; los reintentos con esperas más largas quedan guardados para los próximos ciclos. Ese límite se comprueba **entre trabajos**: una extracción iniciada puede tardar más y termina antes de salir. Un bloqueo del sistema operativo impide que dos ejecuciones de este comando atiendan la cola simultáneamente y se libera incluso si termina PHP. No mantengas además otro `queue:work` manual ejecutándose en paralelo.
+
+Para procesar temporalmente durante 15 minutos desde Terminal, ejecutar desde `app/` `php artisan queue:drain --seconds=900`. Mantener las tareas de cron cada minuto para que el procesamiento continúe después de cerrar Terminal. En Emma el contador de ofertas permanece en cero mientras se prepara el índice de nuevos, seminuevos, preventas y exclusiones; el detalle muestra la colección, página y cantidad de productos revisados en esa etapa.
 
 En **cPanel → Avanzado → Trabajos de cron**, agrega dos tareas, ambas una vez por minuto (`* * * * *`). Sustituye `USUARIO_CPANEL` y la ruta del proyecto por los valores de tu cuenta. GoDaddy documenta `/usr/local/bin/php` como ruta de PHP para cron; puedes verificar su versión con `/usr/local/bin/php -v` y contrastarla con `php -r 'echo PHP_BINARY, PHP_EOL;'` en Terminal.
 

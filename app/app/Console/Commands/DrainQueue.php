@@ -29,8 +29,9 @@ class DrainQueue extends Command {
                 }
             }
             if($token!==null && file_put_contents($directory.'/queue-worker-start.json',json_encode(['token'=>$token,'started_at'=>date(DATE_ATOM)]),LOCK_EX)===false){$this->error('No se pudo confirmar el inicio del trabajador.');return self::FAILURE;}
-            // The OS releases this lock even if the host terminates PHP unexpectedly.
-            return $this->call('queue:work',['--stop-when-empty'=>true,'--max-time'=>$seconds,'--sleep'=>1,'--tries'=>1,'--timeout'=>1800,'--memory'=>(int)floor($memory*.75)]);
+            // Delayed continuations are temporarily unavailable, not a drained queue.
+            // Keep polling until the bounded cycle ends; the OS still releases the lock.
+            return $this->call('queue:work',['--max-time'=>$seconds,'--sleep'=>1,'--tries'=>1,'--timeout'=>1800,'--memory'=>(int)floor($memory*.75)]);
         } finally {
             flock($lock,LOCK_UN);fclose($lock);
         }

@@ -30,7 +30,7 @@ class EmmaCatalog extends MusiclabCatalog
             }
             if(count($products)<100){$state['emma_phase']=$phase+1;unset($state['emma_collection_page']);}
             else $state['emma_collection_page']=$sourcePage+1;
-            return ['products'=>[],'state'=>$state,'preparing'=>true,'message'=>'Emma: verificando colección '.$slug.', página '.$sourcePage.'.'];
+            return ['products'=>[],'state'=>$state,'preparing'=>true,'message'=>'Emma: preparando condición y exclusiones. Colección '.($phase+1).' de '.count(self::COLLECTIONS).' ('.$slug.'), página '.$sourcePage.'. '.count($state['emma_membership']??[]).' productos revisados; la importación empieza al terminar esta preparación.'];
         }
         $products=$this->get($base,'/products.json',['limit'=>100,'page'=>$page]);
         foreach($products as &$product){

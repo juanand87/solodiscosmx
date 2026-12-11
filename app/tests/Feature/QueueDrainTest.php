@@ -22,7 +22,7 @@ class QueueDrainTest extends TestCase {
         $this->artisan('queue:drain',['--seconds'=>'1'])->assertSuccessful();
         $this->assertSame('success',$run->fresh()->status);$this->assertDatabaseCount('jobs',0);
     }
-    public function test_stop_when_empty_worker_processes_continuation_batches_without_waiting_for_another_cron(): void {
+    public function test_worker_processes_continuation_batches_without_waiting_for_another_cron(): void {
         config(['queue.default'=>'database']);
         $store=Store::create(['name'=>'Tocadiscos','url'=>'https://tocadiscos.cl','platform'=>'woocommerce','currency'=>'MXN']);
         $run=ScrapeRun::create(['store_id'=>$store->id,'status'=>'queued']);$calls=0;
@@ -32,7 +32,7 @@ class QueueDrainTest extends TestCase {
         });
         $this->app->instance(CatalogImporter::class,$importer);
         Queue::connection('database')->push(new ScrapeStore($run->id));
-        $this->artisan('queue:drain',['--seconds'=>'15'])->assertSuccessful();
+        $this->artisan('queue:drain',['--seconds'=>'3'])->assertSuccessful();
         $this->assertSame(3,$calls);$this->assertSame('success',$run->fresh()->status);
         $this->assertSame(853,$run->fresh()->current_page);$this->assertDatabaseCount('jobs',0);
     }
@@ -42,7 +42,7 @@ class QueueDrainTest extends TestCase {
         Artisan::command('queue:work {--stop-when-empty} {--max-time=} {--sleep=} {--tries=} {--timeout=} {--memory=}',function()use(&$calls){$calls[]=$this->options();return 0;});
         $this->artisan('queue:drain')->assertSuccessful();
         $this->artisan('queue:drain',['--seconds'=>'75'])->assertSuccessful();
-        $this->assertCount(2,$calls);$this->assertTrue($calls[0]['stop-when-empty']);
+        $this->assertCount(2,$calls);$this->assertFalse($calls[0]['stop-when-empty']);
         $this->assertSame(50,$calls[0]['max-time']);$this->assertSame(75,$calls[1]['max-time']);
         $this->assertSame(1800,$calls[0]['timeout']);$this->assertSame(384,$calls[0]['memory']);
     }
@@ -76,5 +76,20 @@ class QueueDrainTest extends TestCase {
         $state=json_decode(file_get_contents(storage_path('framework/queue-worker-start.json')),true);
         $this->assertSame($token,$state['token']);$this->assertNotEmpty($state['started_at']);
         $this->artisan('queue:drain',['--started-token'=>'../not-valid'])->assertFailed();
+    }
+
+    public function test_actual_database_queue_waits_for_a_delayed_emma_continuation(): void {
+        config(['queue.default'=>'database']);
+        $store=Store::create(['name'=>'Emma','url'=>'https://emmarecordstore.com','platform'=>'shopify','currency'=>'MXN']);
+        $run=ScrapeRun::create(['store_id'=>$store->id,'status'=>'queued']);$calls=0;
+        $importer=\Mockery::mock(CatalogImporter::class);
+        $importer->shouldReceive('run')->twice()->andReturnUsing(function($current)use(&$calls){
+            $calls++;
+            $current->update(['status'=>$calls===1?'queued':'success','continuation_state'=>['emma_phase'=>$calls,'musiclab_retry_after'=>1],'finished_at'=>$calls===2?now():null]);
+        });
+        $this->app->instance(CatalogImporter::class,$importer);
+        Queue::connection('database')->push(new ScrapeStore($run->id));
+        $this->artisan('queue:drain',['--seconds'=>'3'])->assertSuccessful();
+        $this->assertSame(2,$calls);$this->assertSame('success',$run->fresh()->status);$this->assertDatabaseCount('jobs',0);
     }
 }
