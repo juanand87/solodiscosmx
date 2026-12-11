@@ -18,7 +18,7 @@ class MixupRecoveryTest extends TestCase
     {
         $store=Store::create(['name'=>'Mixup','platform'=>'mixup','url'=>MixupCatalog::URL,'currency'=>'MXN','next_page'=>12,'cycle_started_at'=>now()->subMinutes(2),'logo_checked_at'=>now()]);
         $cursor=['total'=>1,'queue'=>[['low'=>0,'high'=>25000,'offset'=>0,'total'=>1]]];
-        $state=['mixup_cursor'=>$cursor,'mixup_collection'=>0,'mixup_page'=>12,'mixup_ids'=>['previous'=>true],'ignored_unavailable'=>4];
+        $state=['mixup_policy_version'=>MixupCatalog::POLICY_VERSION,'mixup_cursor'=>$cursor,'mixup_collection'=>0,'mixup_page'=>12,'mixup_ids'=>['previous'=>true],'ignored_unavailable'=>4];
         $run=ScrapeRun::create(['store_id'=>$store->id,'status'=>'queued','started_at'=>now()->subMinutes(2),'imported'=>789,'continuation_state'=>$state]);
         return [$store,$run,$state];
     }

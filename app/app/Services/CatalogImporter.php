@@ -25,6 +25,12 @@ class CatalogImporter {
             default=>null,
         };
         $stateKey=$store->platform.'_';
+        if($store->platform==='mixup' && ($state['mixup_policy_version']??null)!==MixupCatalog::POLICY_VERSION){
+            $state=['mixup_policy_version'=>MixupCatalog::POLICY_VERSION];
+            $this->invalidPrices=0;$this->pendingIdentities=0;$this->ignoredUnavailable=0;
+            $store->update(['next_page'=>1,'cycle_started_at'=>null]);
+            $run->update(['continuation_state'=>$state]);
+        }
         if($pagedConnector&&!$run->started_at&&!$state)$store->update(['next_page'=>1,'cycle_started_at'=>null]);
         $run->update(['status'=>'running','started_at'=>$run->started_at??now(),'heartbeat_at'=>now()]); $store->update(['last_attempt_at'=>now()]);
         $previousImported=(int)$run->imported;$seen=[]; $skipped=(int)($state['skipped']??0);$invalidBsale=0; $started=$store->cycle_started_at??now()->startOfSecond();
@@ -165,6 +171,7 @@ class CatalogImporter {
                             if(isset($cdmaniaIds[$product['id']]))throw new RuntimeException('CDManía repitió una página del catálogo; recorrido detenido.');
                             $cdmaniaIds[$product['id']]=true;
                         }
+                        if($store->platform==='mixup' && !empty($product['source']['catalog_exclusion']) && !isset($this->knownExternalIds[(string)$product['id']]))continue;
                         if(!$this->shouldImport((string)$product['id'],$product['availability']))continue;
                         if($store->platform==='mixup' && ($product['source']['identity_pending']??false) && !Offer::where('store_id',$store->id)->where('external_id',$product['id'])->where('reviewed',true)->exists())$this->pendingIdentities++;
                         $seen[]=$this->save($store,$product['id'],$product['title'],$product['metadata'],$product['description'],$product['url'],$product['image'],$product['price'],$product['availability'],$product['currency']??$store->currency,$product['source']);
@@ -240,7 +247,7 @@ class CatalogImporter {
                 PriceHistory::invalidate();
                 return;
             }
-            $previous=$store->offers()->count();
+            $previous=$store->offers()->when($store->platform==='mixup',fn($q)=>$q->whereNull('excluded_reason'))->count();
             $total=$store->offers()->where('checked_at','>=',$started)->count();
             if ($previous>10 && $total<$previous*0.6) throw new RuntimeException('Caída anormal del catálogo: se conservaron las ofertas ausentes para revisión.');
             $store->offers()->where('checked_at','<',$started)->whereNull('missing_since')->update(['missing_since'=>$started,'seo_updated_at'=>now()]);
@@ -328,7 +335,7 @@ class CatalogImporter {
                 $values['format']=$parsed['format']; $values['condition']=$parsed['condition'];
                 $values['album_id']=$isNeedle?$this->needle->albumId($parsed,$source):($parsed['artist'] && !$parsed['excluded_reason']?Album::firstOrCreate(['match_key'=>$this->normalizer->key($parsed['artist'],$parsed['album'])],['artist'=>mb_substr($parsed['artist'],0,255),'title'=>mb_substr($parsed['album'],0,255)])->id:null);
             }
-            if ($parsed['excluded_reason']) $values['format']='unknown';
+            if ($parsed['excluded_reason'] && !($conditionStore->platform==='mixup' && $offer->reviewed)) $values['format']='unknown';
             if(in_array($conditionMode,['new','used']))$values['condition']=$conditionMode;
             elseif($conditionMode==='category' && !$offer->reviewed)$values['condition']=app(CategoryConditions::class)->identify($conditionStore,$source);
             if($conditionStore->platform==='mixup' && !$offer->reviewed)$values['condition']='new';

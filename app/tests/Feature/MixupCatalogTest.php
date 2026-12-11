@@ -14,7 +14,7 @@ class MixupCatalogTest extends TestCase
     private function product(int $id=1, string $title='El Silencio (Picture Disc) - (Vinil) - Caifanes', string $format='vinyl', bool $available=true): array
     {
         return ['productId'=>(string)$id, 'productName'=>$title, 'link'=>MixupCatalog::URL.'/album-'.$id.'/p', 'categories'=>[$format==='cd'?'/Cd/':'/Vinil/'],
-            'brand'=>'Importado', 'description'=>'Descripción del disco', 'items'=>[['itemId'=>(string)($id+100), 'ean'=>'SNYL504386.2', 'images'=>[['imageUrl'=>'https://mixupmx.vtexassets.com/disco.jpg']],
+            'brand'=>'MIXUP', 'description'=>'Descripción del disco', 'items'=>[['itemId'=>(string)($id+100), 'ean'=>'SNYL504386.2', 'images'=>[['imageUrl'=>'https://mixupmx.vtexassets.com/disco.jpg']],
                 'sellers'=>[['sellerId'=>'1', 'commertialOffer'=>['Price'=>859.50, 'ListPrice'=>999, 'AvailableQuantity'=>$available?99999:0, 'Installments'=>[['Value'=>95.50]]]]]]]];
     }
 
@@ -28,6 +28,7 @@ class MixupCatalogTest extends TestCase
         $client=\Mockery::mock(StoreClient::class);
         $client->shouldReceive('get')->andReturnUsing(function($base, $path, $query=[]) use($cd, $vinyl) {
             $this->assertSame(MixupCatalog::URL, $base);
+            if(str_contains($path,'/facets/'))return ['facets'=>[['key'=>'brand','values'=>[['name'=>'MIXUP','value'=>'mixup'],['name'=>'Importado','value'=>'importado']]]]];
             $products=str_contains($path, '/cd')?$cd:$vinyl;
             if(str_contains($path, '/intelligent-search/')) return ['recordsFiltered'=>count($products), 'products'=>$products, 'pagination'=>['perPage'=>$query['count'], 'current'=>['index'=>$query['page']]]];
             return $products;
@@ -100,6 +101,7 @@ class MixupCatalogTest extends TestCase
     {
         $client=\Mockery::mock(StoreClient::class);
         $client->shouldReceive('get')->andReturnUsing(function($b,$p,$q) {
+            if(str_contains($p,'/facets/'))return ['facets'=>[['key'=>'brand','values'=>[['name'=>'MIXUP','value'=>'mixup']]]]];
             $total=str_contains($p,'/price/0.00:1000.00')?3600:(str_contains($p,'/price/1000.01:999999.99')?2400:6000);
             return ['recordsFiltered'=>$total];
         });
@@ -192,6 +194,7 @@ class MixupCatalogTest extends TestCase
     {
         $client=\Mockery::mock(StoreClient::class);
         $client->shouldReceive('get')->andReturnUsing(function($b,$p,$q){
+            if(str_contains($p,'/facets/'))return ['facets'=>[['key'=>'brand','values'=>[['name'=>'MIXUP','value'=>'mixup']]]]];
             $cd=str_contains($p,'/category-1/cd');
             $total=$cd?(str_contains($p,'/price/')?99:100):0;
             $products=$q['count']===100 && $cd?array_map(fn($id)=>$this->product($id,'Album '.$id.' - (Cd) - Artist','cd'),range(1,99)):[];
@@ -207,7 +210,7 @@ class MixupCatalogTest extends TestCase
     public function test_large_discrepancies_between_department_and_priced_catalogue_stop_the_cycle(): void
     {
         $client=\Mockery::mock(StoreClient::class);
-        $client->shouldReceive('get')->twice()->andReturn(['recordsFiltered'=>100],['recordsFiltered'=>50]);
+        $client->shouldReceive('get')->times(3)->andReturn(['facets'=>[['key'=>'brand','values'=>[['name'=>'MIXUP','value'=>'mixup']]]]],['recordsFiltered'=>100],['recordsFiltered'=>50]);
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('no cubren el catálogo esperado');
         (new MixupCatalog($client))->page(MixupCatalog::URL,0,1);
@@ -216,7 +219,7 @@ class MixupCatalogTest extends TestCase
     public function test_short_or_truncated_pages_fail_without_reconciling_absences(): void
     {
         $client=\Mockery::mock(StoreClient::class);
-        $client->shouldReceive('get')->andReturnUsing(fn($b,$p,$q)=>['recordsFiltered'=>2,'products'=>[$this->product()],'pagination'=>['perPage'=>$q['count'],'current'=>['index'=>$q['page']]]]);
+        $client->shouldReceive('get')->andReturnUsing(fn($b,$p,$q)=>str_contains($p,'/facets/')?['facets'=>[['key'=>'brand','values'=>[['name'=>'MIXUP','value'=>'mixup']]]]]:['recordsFiltered'=>2,'products'=>[$this->product()],'pagination'=>['perPage'=>$q['count'],'current'=>['index'=>$q['page']]]]);
         $this->app->instance(StoreClient::class,$client);
         $store=$this->store();
         $old=Offer::create(['store_id'=>$store->id,'external_id'=>'old','title'=>'Old','format'=>'cd','currency'=>'MXN','availability'=>'in_stock','checked_at'=>now()->subDays(2),'url'=>MixupCatalog::URL.'/old/p']);
@@ -228,7 +231,7 @@ class MixupCatalogTest extends TestCase
     public function test_repeated_skus_between_pages_stop_the_cycle(): void
     {
         $store=$this->store();$this->client([$this->product(1,'Album - (Cd) - Artist','cd')],[]);
-        $run=ScrapeRun::create(['store_id'=>$store->id,'started_at'=>now(),'continuation_state'=>['mixup_ids'=>['101'=>true]]]);
+        $run=ScrapeRun::create(['store_id'=>$store->id,'started_at'=>now(),'continuation_state'=>['mixup_policy_version'=>MixupCatalog::POLICY_VERSION,'mixup_ids'=>['101'=>true]]]);
         app(CatalogImporter::class)->run($run);
         $this->assertSame('failed',$run->fresh()->status);$this->assertStringContainsString('repitió',$run->fresh()->message);
     }
