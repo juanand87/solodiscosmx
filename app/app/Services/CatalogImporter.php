@@ -58,6 +58,13 @@ class CatalogImporter {
                             $state['mixup_cursor']=$batch['cursor'];
                             $state['mixup_outside_price_range'][$collection]=$batch['outside_price_range']??0;
                         }
+                    } catch (MixupTemporaryException $error) {
+                        $attempt=(int)($state['mixup_retries']??0)+1;
+                        if($attempt>3)throw new RuntimeException($error->getMessage().' Se agotaron 3 reintentos. Usa Extraer para retomar el avance guardado.',0,$error);
+                        $state['mixup_retries']=$attempt;
+                        $run->update(['status'=>'queued','continuation_state'=>$state,'heartbeat_at'=>now(),
+                            'message'=>$error->getMessage().' Lote '.$page.' guardado para reintento '.$attempt.' de 3.']);
+                        return;
                     } catch (\Illuminate\Http\Client\ConnectionException|\GuzzleHttp\Exception\ConnectException $error) {
                         $attempt = ($state['connection_retries'] ?? 0) + 1;
                         if ($store->platform !== 'jumpseller' || $attempt > 3) throw $error;
@@ -67,6 +74,7 @@ class CatalogImporter {
                         return;
                     }
                     unset($state['connection_retries']);
+                    unset($state['mixup_retries']);
                     $products=$batch['products'];
                     $categorySize=$batch['total']??$batch['page_count'];
                     if(isset($state[$stateKey.'total'])&&(int)$state[$stateKey.'total']!==$categorySize){

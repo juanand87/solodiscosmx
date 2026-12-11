@@ -27,7 +27,23 @@ class MixupCatalog
 
     private function fetch(string $path, array $query): array
     {
-        return $this->client->get(self::URL, '/api/io/_v/api/intelligent-search/product_search'.$path, $query);
+        try {
+            // Queue retries keep a failed request out of a long-running PHP worker.
+            return $this->client->get(self::URL, '/api/io/_v/api/intelligent-search/product_search'.$path, $query, false);
+        } catch (\Throwable $error) {
+            if(!self::isTransientError($error))throw $error;
+            $message=$error->getMessage();
+            preg_match('/\b(408|429|500|502|503|504)\b/', $message, $status);
+            throw new MixupTemporaryException(isset($status[1])?'Mixup respondió temporalmente con HTTP '.$status[1].'.':'Mixup interrumpió la conexión temporalmente.', 0, $error);
+        }
+    }
+
+    public static function isTransientError(\Throwable|string $error): bool
+    {
+        if($error instanceof \Illuminate\Http\Client\RequestException)return in_array($error->response->status(), [408,429,500,502,503,504], true);
+        if($error instanceof \Illuminate\Http\Client\ConnectionException || $error instanceof \GuzzleHttp\Exception\ConnectException || $error instanceof MixupTemporaryException)return true;
+        $message=is_string($error)?$error:$error->getMessage();
+        return (bool)preg_match('/\bHTTP(?: request returned status code)?\s*:?[ ]*(?:408|429|500|502|503|504)\b|Error de conexión cURL:|^Mixup interrumpió la conexión temporalmente\./u', $message);
     }
 
     private function count(string $path): int

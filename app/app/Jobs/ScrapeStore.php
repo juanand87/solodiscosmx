@@ -19,7 +19,7 @@ class ScrapeStore implements ShouldQueue {
             // the importer's per-page pauses still pace requests to the store.
             $run->refresh();
             if ($run->status === 'queued') {
-                $minutes = [1=>1, 2=>3, 3=>10][$run->continuation_state['connection_retries'] ?? 0] ?? 0;
+                $minutes = [1=>1, 2=>3, 3=>10][$run->continuation_state['mixup_retries'] ?? $run->continuation_state['connection_retries'] ?? 0] ?? 0;
                 self::dispatch($run->id)->delay(now()->addMinutes($minutes));
             }
         }
