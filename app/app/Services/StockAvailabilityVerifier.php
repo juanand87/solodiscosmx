@@ -8,6 +8,7 @@ class StockAvailabilityVerifier {
     public function __construct(private StoreClient $client) {}
     public function verify(Offer $offer): ?string {
         $store=$offer->store;
+        if($store->platform==='mixup')return app(MixupCatalog::class)->availability($store->url,$offer->external_id);
         if($store->platform==='prestashop')return app(PrestashopCatalog::class)->availability($store->url,$offer->url,$offer->external_id);
         if($store->platform==='cdmania')return app(CdmaniaCatalog::class)->availability($store->url,$offer->external_id);
         if($store->platform==='jumpseller')return app(JumpsellerCatalog::class)->detail($store->url,$offer->url)['availability'];

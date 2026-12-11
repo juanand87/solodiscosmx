@@ -52,6 +52,10 @@ class AdminController extends Controller {
     }
     public function save(Request $r,StoreClient $client,?Store $store=null) {
         $url=rtrim(trim((string)$r->input('url')),'/');
+        if($r->input('platform')==='mixup'){
+            try{$url=\App\Services\MixupCatalog::origin($url);}catch(\RuntimeException $e){throw ValidationException::withMessages(['url'=>$e->getMessage()]);}
+            $r->merge(['currency'=>'MXN','default_condition'=>'new']);
+        }
         if($r->input('platform')==='cdmania'&&in_array(strtolower(parse_url($url,PHP_URL_HOST)??''),['cdmania.cl','www.cdmania.cl'],true)&&in_array(parse_url($url,PHP_URL_PATH)??'',['','/'],true))$url=\App\Services\CdmaniaCatalog::URL;
         if($r->input('platform')==='prestashop'&&in_array(strtolower(parse_url($url,PHP_URL_HOST)??''),['elevenstore.cl','www.elevenstore.cl'],true))$url=\App\Services\PrestashopCatalog::URL;
         if($r->input('platform')==='jumpseller')$url=\App\Services\JumpsellerCatalog::origin($url);
@@ -64,7 +68,7 @@ class AdminController extends Controller {
                 $fail('Esta tienda ya está registrada como «'.$duplicate->name.'» ('.$duplicate->url.'), '.$state.'. Usa su registro existente para actualizar el catálogo.');
             }
         };
-        $data=$r->validate([...app(\App\Services\StoreSocialLinks::class)->rules(),'name'=>'required|string|max:150','url'=>['bail','required','url:http,https','max:255',$duplicateRule],'platform'=>['required',Rule::in(['shopify','woocommerce','bsale','cdmania','prestashop','jumpseller'])],
+        $data=$r->validate([...app(\App\Services\StoreSocialLinks::class)->rules(),'name'=>'required|string|max:150','url'=>['bail','required','url:http,https','max:255',$duplicateRule],'platform'=>['required',Rule::in(['shopify','woocommerce','bsale','cdmania','prestashop','jumpseller','mixup'])],
             'currency'=>['required',Rule::in(in_array($r->input('platform'),['cdmania','prestashop'],true)?['MXN','USD','EUR','CLP']:['MXN','USD','EUR'])],'default_condition'=>['required',Rule::in(['unknown','new','used','category'])],
             'default_format'=>['sometimes','required',Rule::in(['unknown','cd','vinyl','category'])],
             'cd_format_categories'=>'nullable|string|max:5000','vinyl_format_categories'=>'nullable|string|max:5000',

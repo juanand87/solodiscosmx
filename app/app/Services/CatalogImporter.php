@@ -21,6 +21,7 @@ class CatalogImporter {
         $pagedConnector=match($store->platform){
             'prestashop'=>PrestashopCatalog::class,
             'jumpseller'=>JumpsellerCatalog::class,
+            'mixup'=>MixupCatalog::class,
             default=>null,
         };
         $stateKey=$store->platform.'_';
@@ -38,8 +39,8 @@ class CatalogImporter {
             $shopifyIds=[];
             $reported=0;$cdmaniaTotal=null;$cdmaniaIds=[];$batchStarted=microtime(true);
             $wooSettings=$store->platform==='woocommerce'?(config('scraping.woocommerce_catalogs',[])[parse_url($store->url,PHP_URL_HOST)]??[]):[];
-            $pageSize=match($store->platform){'prestashop'=>60,'jumpseller'=>30,default=>max(1,min(100,(int)($wooSettings['page_size']??100)))};
-            $maxPages=(int)ceil(20000/$pageSize);$firstPage=(int)($store->next_page??1);
+            $pageSize=match($store->platform){'mixup'=>100,'prestashop'=>60,'jumpseller'=>30,default=>max(1,min(100,(int)($wooSettings['page_size']??100)))};
+            $maxPages=$store->platform==='mixup'?10000:(int)ceil(20000/$pageSize);$firstPage=(int)($store->next_page??1);
             for ($page=$firstPage;$page<=$maxPages;$page++) {
                 $run->update(['current_page'=>$page,'heartbeat_at'=>now()]);
                 $batch=null;
@@ -48,9 +49,15 @@ class CatalogImporter {
                     $sourcePage=(int)($state[$stateKey.'page']??1);
                     $connector=app($pagedConnector);
                     try {
-                        $batch=$connector instanceof PrestashopCatalog
+                        $batch=$connector instanceof MixupCatalog
+                            ? $connector->page($store->url,$collection,$sourcePage,$state['mixup_cursor']??null)
+                            : ($connector instanceof PrestashopCatalog
                             ? $connector->page($store->url,$collection,$sourcePage,$this->knownExternalIds)
-                            : $connector->page($store->url,$collection,$sourcePage);
+                            : $connector->page($store->url,$collection,$sourcePage));
+                        if($connector instanceof MixupCatalog){
+                            $state['mixup_cursor']=$batch['cursor'];
+                            $state['mixup_outside_price_range'][$collection]=$batch['outside_price_range']??0;
+                        }
                     } catch (\Illuminate\Http\Client\ConnectionException|\GuzzleHttp\Exception\ConnectException $error) {
                         $attempt = ($state['connection_retries'] ?? 0) + 1;
                         if ($store->platform !== 'jumpseller' || $attempt > 3) throw $error;
@@ -98,7 +105,7 @@ class CatalogImporter {
                         $state['pagination_overlaps']=($state['pagination_overlaps']??0)+$repeatedOnPage;
                     }
                     $pageCount=$batch['page_count']??max(1,(int)ceil($batch['total']/$pageSize));
-                    $run->update(['message'=>$store->name.' · '.$batch['category'].' · página '.$sourcePage.' de '.$pageCount.'.']);
+                    $run->update(['message'=>$store->name.' · '.$batch['category'].' · '.($store->platform==='mixup'?'lote '.$sourcePage.' · '.$batch['total'].' productos de origen':'página '.$sourcePage.' de '.$pageCount).'.']);
                 } elseif ($store->platform==='cdmania') {
                     $batch=app(CdmaniaCatalog::class)->page($store->url,$page);$products=$batch['products'];
                     if($cdmaniaTotal!==null&&$cdmaniaTotal!==$batch['total'])throw new RuntimeException('El total de CDManía cambió durante el recorrido; se conservan las publicaciones ausentes.');
@@ -121,7 +128,7 @@ class CatalogImporter {
                     $products=$store->platform==='shopify'?($data['products']??null):$data;
                 }
                 if (!is_array($products) || !array_is_list($products)) throw new RuntimeException('Formato de catálogo inesperado.');
-                if (!$products && $store->platform!=='bsale' && !$shopifyCollections) break;
+                if (!$products && !$pagedConnector && $store->platform!=='bsale' && !$shopifyCollections) break;
                 if($shopifyUntilEmpty){
                     foreach($products as $product){
                         $id=(string)($product['id']??'');
@@ -144,13 +151,14 @@ class CatalogImporter {
                                 $product['images'][0]['src']??null,$variant['price']??null,array_key_exists('available',$variant)?($variant['available']?'in_stock':'out_of_stock'):'unknown',$store->currency,
                             ['product_title'=>$product['title']??'','product_type'=>$product['product_type']??'','vendor'=>$product['vendor']??'','collection'=>$shopifyCollections?$slug:null,'reported_stock_quantity'=>(!array_key_exists('inventory_management',$variant) || $variant['inventory_management'])?($variant['inventory_quantity']??null):null,'tags'=>is_array($product['tags']??null)?$product['tags']:explode(',',$product['tags']??''),'sku'=>$variant['sku']??null,'barcode'=>$variant['barcode']??null,'variant_title'=>($variant['title']??'')==='Default Title'?'':($variant['title']??'')]);
                         }
-                    } elseif (in_array($store->platform,['bsale','cdmania','prestashop','jumpseller'],true)) {
+                    } elseif (in_array($store->platform,['bsale','cdmania','prestashop','jumpseller','mixup'],true)) {
                         if(isset($sharedProducts[$product['id']]))continue;
                         if($store->platform==='cdmania'){
                             if(isset($cdmaniaIds[$product['id']]))throw new RuntimeException('CDManía repitió una página del catálogo; recorrido detenido.');
                             $cdmaniaIds[$product['id']]=true;
                         }
                         if(!$this->shouldImport((string)$product['id'],$product['availability']))continue;
+                        if($store->platform==='mixup' && ($product['source']['identity_pending']??false) && !Offer::where('store_id',$store->id)->where('external_id',$product['id'])->where('reviewed',true)->exists())$this->pendingIdentities++;
                         $seen[]=$this->save($store,$product['id'],$product['title'],$product['metadata'],$product['description'],$product['url'],$product['image'],$product['price'],$product['availability'],$product['currency']??$store->currency,$product['source']);
                     } else {
                         if (($product['type']??'')==='variable') { $skipped++; continue; }
@@ -183,10 +191,11 @@ class CatalogImporter {
                         $state[$stateKey.'collection']=$collection+1;
                         $state[$stateKey.'page']=1;
                         unset($state[$stateKey.'total']);
+                        if($store->platform==='mixup')unset($state['mixup_cursor']);
                     }
                     if($page===$maxPages)throw new RuntimeException('Límite de páginas alcanzado. Se conservan las publicaciones ausentes.');
                     $store->update(['next_page'=>$page+1]);
-                    $run->update(['continuation_state'=>array_replace($state,['skipped'=>$skipped,'invalid_prices'=>$this->invalidPrices,'ignored_unavailable'=>$this->ignoredUnavailable]),
+                    $run->update(['continuation_state'=>array_replace($state,['skipped'=>$skipped,'invalid_prices'=>$this->invalidPrices,'ignored_unavailable'=>$this->ignoredUnavailable,'pending_identities'=>$this->pendingIdentities]),
                         'status'=>'queued','message'=>$store->name.' · '.$batch['category'].' página '.$sourcePage.' procesada. El siguiente lote continuará automáticamente.']);return;
                 }
                 if($store->platform==='cdmania'&&!$batch['has_next'])break;
@@ -237,8 +246,9 @@ class CatalogImporter {
             if ($this->invalidPrices) $message.=" Se dejaron {$this->invalidPrices} publicaciones sin precio válido y despublicadas para revisión.";
             if ($this->ignoredUnavailable) $message.=' Se omitieron '.$this->ignoredUnavailable.' productos sin stock confirmado que nunca se habían registrado en SoloDiscos.';
             if ($this->pendingIdentities) $message.=' Quedaron '.$this->pendingIdentities.' productos sin artista verificable; no se publican hasta identificarlo.';
+            if($store->platform==='mixup' && ($outside=array_sum($state['mixup_outside_price_range']??[])))$message.=' Mixup informó '.$outside.' registros fuera del catálogo con precio consultable; no se importaron.';
             DB::transaction(function()use($store,$run,$started,$skipped,$invalidBsale,$seen,$message,$previousImported){
-                if(!$skipped && !$invalidBsale)app(StockQuantities::class)->missingSales($store,$started);
+                if(!$skipped && !$invalidBsale && $store->platform!=='mixup')app(StockQuantities::class)->missingSales($store,$started);
                 $run->update(['status'=>($skipped || $invalidBsale || $this->invalidPrices || $this->pendingIdentities)?'warning':'success','imported'=>$previousImported+count($seen),'message'=>$message,'finished_at'=>now()]);
                 $store->update(['last_success_at'=>now(),'next_page'=>1,'cycle_started_at'=>null,'bsale_collection'=>0,'shopify_collection'=>0]);
             });
@@ -313,6 +323,7 @@ class CatalogImporter {
             if ($parsed['excluded_reason']) $values['format']='unknown';
             if(in_array($conditionMode,['new','used']))$values['condition']=$conditionMode;
             elseif($conditionMode==='category' && !$offer->reviewed)$values['condition']=app(CategoryConditions::class)->identify($conditionStore,$source);
+            if($conditionStore->platform==='mixup' && !$offer->reviewed)$values['condition']='new';
             $values+=$quantity+['stock_quantity_checked_at'=>now()];
             app(CatalogIdentity::class)->preserveOnImport($offer,$values);
             $offer->fill($values); $changed=$offer->isDirty(['price','availability','currency','stock_quantity','stock_quantity_source']); $offer->save();
