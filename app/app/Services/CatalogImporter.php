@@ -142,7 +142,7 @@ class CatalogImporter {
                             $metadata=($product['product_type']??'').' '.(is_array($product['tags']??null)?implode(' ',$product['tags']):($product['tags']??''));
                             $seen[]=$this->save($store,$id,trim($title),$metadata,$product['body_html']??'',rtrim($store->url,'/').'/products/'.($product['handle']??'').'?variant='.$id,
                                 $product['images'][0]['src']??null,$variant['price']??null,array_key_exists('available',$variant)?($variant['available']?'in_stock':'out_of_stock'):'unknown',$store->currency,
-                            ['product_type'=>$product['product_type']??'','vendor'=>$product['vendor']??'','collection'=>$shopifyCollections?$slug:null,'reported_stock_quantity'=>(!array_key_exists('inventory_management',$variant) || $variant['inventory_management'])?($variant['inventory_quantity']??null):null,'tags'=>is_array($product['tags']??null)?$product['tags']:explode(',',$product['tags']??''),'sku'=>$variant['sku']??null,'barcode'=>$variant['barcode']??null,'variant_title'=>($variant['title']??'')==='Default Title'?'':($variant['title']??'')]);
+                            ['product_title'=>$product['title']??'','product_type'=>$product['product_type']??'','vendor'=>$product['vendor']??'','collection'=>$shopifyCollections?$slug:null,'reported_stock_quantity'=>(!array_key_exists('inventory_management',$variant) || $variant['inventory_management'])?($variant['inventory_quantity']??null):null,'tags'=>is_array($product['tags']??null)?$product['tags']:explode(',',$product['tags']??''),'sku'=>$variant['sku']??null,'barcode'=>$variant['barcode']??null,'variant_title'=>($variant['title']??'')==='Default Title'?'':($variant['title']??'')]);
                         }
                     } elseif (in_array($store->platform,['bsale','cdmania','prestashop','jumpseller'],true)) {
                         if(isset($sharedProducts[$product['id']]))continue;
@@ -236,7 +236,7 @@ class CatalogImporter {
             if ($invalidBsale) $message.=" Se omitieron $invalidBsale registros Bsale sin identificador, título o enlace válido.";
             if ($this->invalidPrices) $message.=" Se dejaron {$this->invalidPrices} publicaciones sin precio válido y despublicadas para revisión.";
             if ($this->ignoredUnavailable) $message.=' Se omitieron '.$this->ignoredUnavailable.' productos sin stock confirmado que nunca se habían registrado en SoloDiscos.';
-            if ($this->pendingIdentities) $message.=' Quedaron '.$this->pendingIdentities.' productos de 99 Records sin artista verificable; no se publican hasta identificarlo.';
+            if ($this->pendingIdentities) $message.=' Quedaron '.$this->pendingIdentities.' productos sin artista verificable; no se publican hasta identificarlo.';
             DB::transaction(function()use($store,$run,$started,$skipped,$invalidBsale,$seen,$message,$previousImported){
                 if(!$skipped && !$invalidBsale)app(StockQuantities::class)->missingSales($store,$started);
                 $run->update(['status'=>($skipped || $invalidBsale || $this->invalidPrices || $this->pendingIdentities)?'warning':'success','imported'=>$previousImported+count($seen),'message'=>$message,'finished_at'=>now()]);
@@ -260,6 +260,10 @@ class CatalogImporter {
         $price=$validPrice?round((float)$price,2):null;
         $title=html_entity_decode($title,ENT_QUOTES|ENT_HTML5,'UTF-8');
         $source['identifiers']=app(ProductIdentifiers::class)->extract($source,$description);
+        if($store->platform==='shopify' && RevanchaIdentity::handles($store->url)) {
+            $source=app(RevanchaIdentity::class)->enrich($title,$source);
+            if($source['identity_pending'] && !Offer::where('store_id',$store->id)->where('external_id',$external)->where('reviewed',true)->exists())$this->pendingIdentities++;
+        }
         if($store->platform==='woocommerce' && NinetyNineRecords::handles($store->url)) {
             if(strtoupper($currency)!=='MXN')throw new RuntimeException('99 Records informó una moneda distinta de MXN. Se conserva la moneda de origen y se detiene la importación para revisión.');
             if(!Offer::where('store_id',$store->id)->where('external_id',$external)->where('reviewed',true)->exists()){

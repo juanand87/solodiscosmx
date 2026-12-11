@@ -10,6 +10,14 @@ La moneda predeterminada y los filtros de descuentos, rankings, comparaciones, S
 
 La migración `2026_12_10_200000_use_mexican_market_currency` cambia el valor predeterminado de las tiendas a MXN y corrige las etiquetas CLP de precios e históricos de las tiendas Shopify mexicanas verificadas `vinilo33.mx`, `ballenarecords.com` y `topicashop.com`. Sus catálogos públicos declaran MXN; esta corrección no modifica los importes numéricos ni convierte divisas, ni afecta a otras tiendas o publicaciones USD/EUR. Incluye históricos CLP cuando la oferta ya fue actualizada a MXN. Cierra el seguimiento de descuentos afectado para reconstruirlo con la identidad monetaria correcta en la siguiente extracción.
 
+## Revancha: artista y álbum en Shopify
+
+Registrar con plataforma **Shopify**, URL `https://revanchadf.com` y moneda **MXN**. La adaptación usa `vendor` como artista y el título original del producto como álbum, conservando los guiones internos y evitando añadir el nombre de la variante al álbum. Las variantes siguen siendo ofertas independientes. Solo se aplica al dominio de Revancha; otras tiendas mantienen sus reglas.
+
+Después de actualizar el código, volver a ejecutar la extracción de la tienda para corregir las asociaciones automáticas anteriores. Se conservan las correcciones manuales y las identificaciones confirmadas vigentes. Si falta el artista, la oferta queda pendiente de identificación. No requiere migraciones; reiniciar los trabajadores con `php artisan queue:restart` desde `app/` si están ejecutándose.
+
+Los géneros de `product_type` no se interpretan como formatos. Se mantiene la prioridad habitual: detectar CD/vinilo en el producto, revisar las categorías configuradas y aplicar el respaldo elegido en la tienda. No se presupone que todo el catálogo sea vinilo ni se inventan cantidades de stock.
+
 ## 99 Records: adaptación automática de WooCommerce
 
 Registrar con plataforma **WooCommerce** y dirección `https://99-records.com`, sin agregar una plataforma o sección distinta. La adaptación obtiene el artista de un atributo explícito `Artista`/`Artist` o de la ficha pública del producto, dentro del resumen correspondiente al título del álbum. No toma artistas de productos relacionados, no interpreta un SKU interno como GTIN y deja sin publicar identidades ambiguas. Mantiene el precio vigente, MXN con centavos y el stock informado por WooCommerce; separa libros, accesorios y otros productos excluidos de CDs y vinilos. El recorrido se divide en lotes pequeños con continuación mediante la cola.
