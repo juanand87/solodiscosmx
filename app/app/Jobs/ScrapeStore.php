@@ -20,7 +20,8 @@ class ScrapeStore implements ShouldQueue {
             $run->refresh();
             if ($run->status === 'queued') {
                 $minutes = [1=>1, 2=>3, 3=>10][$run->continuation_state['mixup_retries'] ?? $run->continuation_state['connection_retries'] ?? 0] ?? 0;
-                self::dispatch($run->id)->delay(now()->addMinutes($minutes));
+                $seconds=$run->continuation_state['musiclab_retry_after']??($minutes*60);
+                self::dispatch($run->id)->delay(now()->addSeconds($seconds));
             }
         }
     }
