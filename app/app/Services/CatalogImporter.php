@@ -26,7 +26,9 @@ class CatalogImporter {
         };
         $stateKey=$store->platform.'_';
         $isMusiclab=$store->platform==='shopify' && MusiclabCatalog::handles($store->url);
-        if($isMusiclab && !$run->started_at && !$state)$store->update(['next_page'=>1,'cycle_started_at'=>null]);
+        $isEmma=$store->platform==='shopify' && EmmaCatalog::handles($store->url);
+        $pacedShopifyName=$isEmma?'Emma':'Musiclab';
+        if(($isMusiclab||$isEmma) && !$run->started_at && !$state)$store->update(['next_page'=>1,'cycle_started_at'=>null]);
         if($store->platform==='mixup' && ($state['mixup_policy_version']??null)!==MixupCatalog::POLICY_VERSION){
             $state=['mixup_policy_version'=>MixupCatalog::POLICY_VERSION];
             $this->invalidPrices=0;$this->pendingIdentities=0;$this->ignoredUnavailable=0;
@@ -130,8 +132,8 @@ class CatalogImporter {
                 } elseif ($store->platform==='bsale') {
                     $run->update(['message'=>'Colección '.app(BsaleCatalog::class)->collections($store->url)[$store->bsale_collection??0].' · consultando página '.$page.'.']);
                     $batch=app(BsaleCatalog::class)->page($store->url,(int)($store->bsale_collection??0),$page);$products=$batch['products'];$invalidBsale+=$batch['skipped'];
-                } elseif($isMusiclab){
-                    $musiclab=app(MusiclabCatalog::class)->page($store->url,$page,$state);
+                } elseif($isMusiclab||$isEmma){
+                    $musiclab=app($isEmma?EmmaCatalog::class:MusiclabCatalog::class)->page($store->url,$page,$state);
                     $state=$musiclab['state'];$products=$musiclab['products'];
                     unset($state['musiclab_retries'],$state['musiclab_retry_after']);
                     if($musiclab['preparing']){
@@ -174,7 +176,7 @@ class CatalogImporter {
                             $metadata=($product['product_type']??'').' '.(is_array($product['tags']??null)?implode(' ',$product['tags']):($product['tags']??''));
                             $seen[]=$this->save($store,$id,trim($title),$metadata,$product['body_html']??'',rtrim($store->url,'/').'/products/'.($product['handle']??'').'?variant='.$id,
                                 $product['images'][0]['src']??null,$variant['price']??null,array_key_exists('available',$variant)?($variant['available']?'in_stock':'out_of_stock'):'unknown',$store->currency,
-                            ['product_title'=>$product['title']??'','musiclab_exclusion_collection'=>$product['_musiclab_exclusion']??null,'product_type'=>$product['product_type']??'','vendor'=>$product['vendor']??'','collection'=>$shopifyCollections?$slug:null,'reported_stock_quantity'=>(!array_key_exists('inventory_management',$variant) || $variant['inventory_management'])?($variant['inventory_quantity']??null):null,'tags'=>is_array($product['tags']??null)?$product['tags']:explode(',',$product['tags']??''),'sku'=>$variant['sku']??null,'barcode'=>$variant['barcode']??null,'variant_title'=>($variant['title']??'')==='Default Title'?'':($variant['title']??'')]);
+                            ['product_title'=>$product['title']??'','emma_collections'=>$product['_emma_collections']??[],'musiclab_exclusion_collection'=>$product['_musiclab_exclusion']??null,'product_type'=>$product['product_type']??'','vendor'=>$product['vendor']??'','collection'=>$shopifyCollections?$slug:null,'reported_stock_quantity'=>(!array_key_exists('inventory_management',$variant) || $variant['inventory_management'])?($variant['inventory_quantity']??null):null,'tags'=>is_array($product['tags']??null)?$product['tags']:explode(',',$product['tags']??''),'sku'=>$variant['sku']??null,'barcode'=>$variant['barcode']??null,'variant_title'=>($variant['title']??'')==='Default Title'?'':($variant['title']??'')]);
                         }
                     } elseif (in_array($store->platform,['bsale','cdmania','prestashop','jumpseller','mixup'],true)) {
                         if(isset($sharedProducts[$product['id']]))continue;
@@ -240,9 +242,9 @@ class CatalogImporter {
                 if ($store->platform!=='bsale' && !$shopifyUntilEmpty && count($products)<$pageSize) break;
                 if ($page===$maxPages) throw new RuntimeException('Límite de 20.000 publicaciones alcanzado; catálogo incompleto.');
                 $store->update(['next_page'=>$page+1]);
-                if($isMusiclab){
+                if($isMusiclab||$isEmma){
                     $state=array_replace($state,['skipped'=>$skipped,'invalid_prices'=>$this->invalidPrices,'ignored_unavailable'=>$this->ignoredUnavailable,'pending_identities'=>$this->pendingIdentities,'musiclab_retry_after'=>5]);
-                    $run->update(['status'=>'queued','continuation_state'=>$state,'message'=>'Musiclab: página '.$page.' procesada. La siguiente continuará después de una pausa.','heartbeat_at'=>now()]);
+                    $run->update(['status'=>'queued','continuation_state'=>$state,'message'=>$pacedShopifyName.': página '.$page.' procesada. La siguiente continuará después de una pausa.','heartbeat_at'=>now()]);
                     return;
                 }
                 if($store->platform==='woocommerce'&&!empty($wooSettings['pages_per_batch'])&&($page-$firstPage+1>=(int)$wooSettings['pages_per_batch']
@@ -289,7 +291,7 @@ class CatalogImporter {
             $state['musiclab_retry_after']=max($e->retryAfter,[1=>60,2=>180,3=>600][$attempt]??600);
             $state=array_replace($state,['skipped'=>$skipped,'invalid_prices'=>$this->invalidPrices,'ignored_unavailable'=>$this->ignoredUnavailable,'pending_identities'=>$this->pendingIdentities]);
             $run->update(['status'=>$attempt<=3?'queued':'failed','continuation_state'=>$state,'heartbeat_at'=>now(),'finished_at'=>$attempt<=3?null:now(),
-                'message'=>$attempt<=3?'Musiclab respondió HTTP 429. Página '.$page.' guardada; reintento '.$attempt.' de 3 después de '.$state['musiclab_retry_after'].' segundos.':'Musiclab respondió HTTP 429. Se agotaron 3 reintentos; el avance se conserva. Usa Extraer para retomar.']);
+                'message'=>$attempt<=3?$pacedShopifyName.' respondió HTTP 429. Página '.$page.' guardada; reintento '.$attempt.' de 3 después de '.$state['musiclab_retry_after'].' segundos.':$pacedShopifyName.' respondió HTTP 429. Se agotaron 3 reintentos; el avance se conserva. Usa Extraer para retomar.']);
         } catch (\Throwable $e) {
             if($this->discogsNewIds){$ids=$this->discogsNewIds;$this->discogsNewIds=[];try{app(DiscogsArtistRuns::class)->enqueue($ids);}catch(\Throwable $queueError){report($queueError);}}
             $message=$e->getMessage();
@@ -308,6 +310,10 @@ class CatalogImporter {
         $price=$validPrice?round((float)$price,2):null;
         $title=html_entity_decode($title,ENT_QUOTES|ENT_HTML5,'UTF-8');
         $source['identifiers']=app(ProductIdentifiers::class)->extract($source,$description);
+        if($store->platform==='shopify' && EmmaCatalog::handles($store->url)){
+            $source=app(EmmaCatalog::class)->enrich($title,$source,$description);
+            if(($source['identity_pending']??false) && empty($source['catalog_exclusion']) && !Offer::where('store_id',$store->id)->where('external_id',$external)->where('reviewed',true)->exists())$this->pendingIdentities++;
+        }
         if($store->platform==='shopify' && MusiclabCatalog::handles($store->url)){
             $source=app(MusiclabCatalog::class)->enrich($title,$source);
             if(($source['identity_pending']??false) && empty($source['catalog_exclusion']) && !Offer::where('store_id',$store->id)->where('external_id',$external)->where('reviewed',true)->exists())$this->pendingIdentities++;
@@ -342,7 +348,10 @@ class CatalogImporter {
             if ($identity) { $source['artist']=$identity['artist'];$source['album']=$identity['album']; }
         }
         if (!$title || !$external) throw new RuntimeException('Producto sin título o identificador.');
-        if (preg_match('/\b(preventa|pre[ -]?order)\b/iu',$title.' '.$metadata)) $stock='preorder';
+        $preorder=(bool)preg_match('/\b(preventa|pre[ -]?order)\b/iu',$title.' '.$metadata);
+        if(array_key_exists('emma_preorder',$source)){
+            if($stock==='in_stock' && ($preorder||$source['emma_preorder']))$stock='preorder';
+        }elseif($preorder)$stock='preorder';
         return DB::transaction(function() use($store,$external,$title,$description,$url,$image,$price,$stock,$currency,$metadata,$source,$isNeedle) {
             $conditionStore=Store::whereKey($store->id)->lockForUpdate()->firstOrFail();
             $conditionMode=$conditionStore->default_condition;
@@ -363,7 +372,9 @@ class CatalogImporter {
                 $values['album_id']=$isNeedle?$this->needle->albumId($parsed,$source):($parsed['artist'] && !$parsed['excluded_reason']?Album::firstOrCreate(['match_key'=>$this->normalizer->key($parsed['artist'],$parsed['album'])],['artist'=>mb_substr($parsed['artist'],0,255),'title'=>mb_substr($parsed['album'],0,255)])->id:null);
             }
             if ($parsed['excluded_reason'] && !($conditionStore->platform==='mixup' && $offer->reviewed)) $values['format']='unknown';
-            if(in_array($conditionMode,['new','used']))$values['condition']=$conditionMode;
+            if(array_key_exists('emma_condition',$source)){
+                if(!$offer->reviewed)$values['condition']=$source['emma_condition'];
+            }elseif(in_array($conditionMode,['new','used']))$values['condition']=$conditionMode;
             elseif($conditionMode==='category' && !$offer->reviewed)$values['condition']=app(CategoryConditions::class)->identify($conditionStore,$source);
             if($conditionStore->platform==='mixup' && !$offer->reviewed)$values['condition']='new';
             $values+=$quantity+['stock_quantity_checked_at'=>now()];

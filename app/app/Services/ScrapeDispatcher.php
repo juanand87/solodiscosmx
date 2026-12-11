@@ -9,15 +9,16 @@ class ScrapeDispatcher {
             $store=Store::whereKey($store->id)->lockForUpdate()->firstOrFail();
             if (!$store->active || $store->runs()->whereIn('status',['queued','running'])->exists()) return false;
             $musiclab=$store->platform==='shopify' && MusiclabCatalog::handles($store->url);
-            $previous=$store->platform==='mixup'||$musiclab?$store->runs()->latest('id')->first():null;
+            $emma=$store->platform==='shopify' && EmmaCatalog::handles($store->url);
+            $previous=$store->platform==='mixup'||$musiclab||$emma?$store->runs()->latest('id')->first():null;
             $resumeMixup=$previous && $store->platform==='mixup' && !empty($previous->continuation_state['mixup_cursor']) && MixupCatalog::isTransientError($previous->message??'');
-            $resumeMusiclab=$previous && $musiclab && preg_match('/\bHTTP 429\b/',$previous->message??'');
+            $resumeMusiclab=$previous && ($musiclab||$emma) && preg_match('/\bHTTP 429\b/',$previous->message??'');
             if($previous && $previous->status==='failed' && $previous->started_at && ($resumeMixup||$resumeMusiclab)){
                 $state=$previous->continuation_state;
                 unset($state['mixup_retries']);
                 unset($state['musiclab_retries'],$state['musiclab_retry_after']);
                 $previous->update(['status'=>'queued','finished_at'=>null,'heartbeat_at'=>now(),'continuation_state'=>$state,
-                    'message'=>($musiclab?'Musiclab':'Mixup').': retomando el lote guardado después de un error temporal.']);
+                    'message'=>($emma?'Emma':($musiclab?'Musiclab':'Mixup')).': retomando el lote guardado después de un error temporal.']);
                 $run=$previous;
             }else{
                 $run=ScrapeRun::create(['store_id'=>$store->id]);

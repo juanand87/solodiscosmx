@@ -44,7 +44,7 @@ class MusiclabCatalog
         return ['products'=>$products,'state'=>$state,'preparing'=>false];
     }
 
-    private function get(string $base,string $path,array $query): array
+    protected function get(string $base,string $path,array $query): array
     {
         try{$data=$this->client->get($base,$path,$query,false);}
         catch(\Throwable $error){
@@ -56,9 +56,11 @@ class MusiclabCatalog
             throw new MusiclabRateLimit(max(60,$seconds),$error);
         }
         $products=$data['products']??null;
-        if(!is_array($products)||!array_is_list($products)||count($products)>100)throw new RuntimeException('Musiclab no entregó una página válida de productos.');
+        if(!is_array($products)||!array_is_list($products)||count($products)>100)throw new RuntimeException($this->label().' no entregó una página válida de productos.');
         return $products;
     }
+
+    protected function label(): string { return 'Musiclab'; }
 
     public function enrich(string $title,array $source): array
     {
