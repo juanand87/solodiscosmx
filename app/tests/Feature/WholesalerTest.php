@@ -31,7 +31,7 @@ class WholesalerTest extends TestCase
     public function test_verified_store_can_read_directory_while_agreement_is_hidden(): void
     {
         $this->get(route('portal.wholesalers'))->assertRedirect(route('portal.login'));
-        $store = Store::create(['name' => 'Discos', 'url' => 'https://discos.example', 'platform' => 'woocommerce', 'currency' => 'CLP', 'active' => true, 'interval_hours' => 48, 'portal_limited' => true]);
+        $store = Store::create(['name' => 'Discos', 'url' => 'https://discos.example', 'platform' => 'woocommerce', 'currency' => 'MXN', 'active' => true, 'interval_hours' => 48, 'portal_limited' => true]);
         $account = new StoreAccount(['name' => 'Encargado', 'email' => 'ventas@discos.example', 'password' => 'ExamplePassword123']);
         $account->store_id = $store->id;
         $account->save();

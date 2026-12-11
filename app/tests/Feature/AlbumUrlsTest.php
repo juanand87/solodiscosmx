@@ -13,7 +13,7 @@ class AlbumUrlsTest extends TestCase {
     private function offer(): Offer {
         $store=Store::create(['name'=>'Shop','url'=>'https://shop.example','platform'=>'shopify','active'=>true]);
         $album=Album::firstOrCreate(['match_key'=>app(ProductNormalizer::class)->key('Soda Stereo','Sueño Stereo')],['artist'=>'Soda Stereo','title'=>'Sueño Stereo']);
-        return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>'disc','title'=>'Sueño Stereo 2LP','format'=>'vinyl','condition'=>'new','currency'=>'CLP','price'=>35900,'availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/disc','image'=>'https://shop.example/cover.jpg']);
+        return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>'disc','title'=>'Sueño Stereo 2LP','format'=>'vinyl','condition'=>'new','currency'=>'MXN','price'=>35900,'availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/disc','image'=>'https://shop.example/cover.jpg']);
     }
     public function test_numeric_and_alternative_format_urls_redirect_permanently_to_one_descriptive_url(): void {
         config(['app.url'=>'http://localhost']);$offer=$this->offer();$path='/album/soda-stereo-sueno-stereo/vinilo';
@@ -51,13 +51,13 @@ class AlbumUrlsTest extends TestCase {
             $response=$this->get($url)->assertOk()->assertSee('Sin ofertas disponibles')->assertSee('Sueño Stereo')->assertSee('https://shop.example/cover.jpg')->assertDontSee('Ver tienda');
             // Expired offers may show a clearly labelled historical price, never a current purchase offer.
             if($state['availability']==='in_stock' && !$state['missing_since'])$response->assertSee('Último precio')->assertSee('Precios anteriores, solo como referencia.');
-            else $response->assertDontSee('35.900');
+            else $response->assertDontSee('35,900.00');
             $response->assertSee('index, follow, max-image-preview:large');
             $this->get('/album/'.$offer->album_id.'/vinyl')->assertStatus(301)->assertRedirect($url);
             $this->get('/sitemap-discos-1.xml')->assertOk()->assertSee('/album/soda-stereo-sueno-stereo/vinilo');
         }
         $offer->update(['availability'=>'in_stock','missing_since'=>null,'checked_at'=>now()]);
-        $this->get($url)->assertOk()->assertSee('35.900')->assertSee('Ver tienda')->assertDontSee('Sin ofertas disponibles');
+        $this->get($url)->assertOk()->assertSee('35,900.00')->assertSee('Ver tienda')->assertDontSee('Sin ofertas disponibles');
         $this->get($url.'?condition=used')->assertOk()->assertSee('Sin ofertas disponibles')->assertSee('noindex, follow')->assertSee('Ver ficha sin filtros');
     }
     public function test_excluded_inactive_and_plan_hidden_offers_do_not_create_public_fallback_pages(): void {

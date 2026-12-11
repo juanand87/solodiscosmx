@@ -5,7 +5,7 @@
 @foreach($availabilityHistory as $row)
 <article class="availability-history-row">
 <div class="availability-store">@if($row['store']->logo_url)<img src="{{ $row['store']->logo_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">@endif<strong>{{ $row['store']->name }}</strong></div>
-<div><small>Último precio</small><strong class="availability-old-price">{{ $row['currency']==='CLP'?'$':$row['currency'].' ' }}{{ number_format($row['price'],$row['currency']==='CLP'?0:2,',','.') }}</strong></div>
+<div><small>Último precio</small><strong class="availability-old-price">{{ $row['currency']==='MXN'?'$':$row['currency'].' ' }}{{ number_format($row['price'],2,'.',',') }}</strong></div>
 <div><small>Última vez disponible</small><span>{{ $row['at']->locale('es')->translatedFormat('j \d\e F \d\e Y') }}</span></div>
 </article>
 @endforeach

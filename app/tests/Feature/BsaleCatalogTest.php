@@ -36,7 +36,7 @@ class BsaleCatalogTest extends TestCase {
         $this->assertCount(1,$page['products']);$this->assertSame(1,$page['skipped']);
     }
     public function test_bsale_records_new_products_stock_transitions_and_repeated_imports_without_duplicate_events(): void {
-        $store=Store::create(['name'=>'Plaza Música','url'=>'https://www.plazamusica.cl','platform'=>'bsale','currency'=>'CLP','logo_checked_at'=>now()]);
+        $store=Store::create(['name'=>'Plaza Música','url'=>'https://www.plazamusica.cl','platform'=>'bsale','currency'=>'MXN','logo_checked_at'=>now()]);
         foreach([1,0,1,1] as $step=>$stock){
             $items=[$this->item(['totalStock'=>$stock])];if($step>0)$items[]=$this->item(['variantId'=>999,'title'=>'VINILO ARTIST/ NEW ALBUM 1LP','totalStock'=>1]);
             $client=\Mockery::mock(StoreClient::class);$client->shouldReceive('html')->withArgs(fn($base,$path)=>$path==='/collection/vinilos')->andReturn($this->html($items));$client->shouldReceive('html')->withArgs(fn($base,$path)=>$path==='/collection/cds')->andReturn($this->html([]));$this->app->instance(StoreClient::class,$client);
@@ -47,7 +47,7 @@ class BsaleCatalogTest extends TestCase {
         $this->assertSame(1,$counts['added']);$this->assertSame(1,$counts['out_of_stock']);$this->assertSame(1,$counts['restocked']);$this->assertEquals(1,$counts['possible_sale']);
     }
     public function test_both_collections_use_common_import_grouping_exclusions_and_stock_updates(): void {
-        $store=Store::create(['name'=>'Plaza Música','url'=>'https://www.plazamusica.cl','platform'=>'bsale','currency'=>'CLP','logo_checked_at'=>now()]);
+        $store=Store::create(['name'=>'Plaza Música','url'=>'https://www.plazamusica.cl','platform'=>'bsale','currency'=>'MXN','logo_checked_at'=>now()]);
         $client=\Mockery::mock(StoreClient::class);
         $client->shouldReceive('html')->withArgs(fn($base,$path,$query)=>$path==='/collection/vinilos')->andReturn($this->html([$this->item(),$this->item(['variantId'=>20,'title'=>'LIBRO ARTISTA/ BIOGRAFIA','link'=>'/product/libro'])]));
         $client->shouldReceive('html')->withArgs(fn($base,$path,$query)=>$path==='/collection/cds')->andReturn($this->html([$this->item(['variantId'=>30,'title'=>'CD AC/DC / BACK IN BLACK 1CD','link'=>'/product/back-in-black','totalStock'=>0])]));
@@ -61,7 +61,7 @@ class BsaleCatalogTest extends TestCase {
         $this->actingAs(User::factory()->create())->get('/admin/tiendas/nueva')->assertOk()->assertSee('Bsale');
     }
     public function test_failure_in_cds_resumes_that_collection_without_repeating_vinyl(): void {
-        $store=Store::create(['name'=>'Plaza Música','url'=>'https://www.plazamusica.cl','platform'=>'bsale','currency'=>'CLP','logo_checked_at'=>now()]);
+        $store=Store::create(['name'=>'Plaza Música','url'=>'https://www.plazamusica.cl','platform'=>'bsale','currency'=>'MXN','logo_checked_at'=>now()]);
         $client=\Mockery::mock(StoreClient::class);
         $client->shouldReceive('html')->withArgs(fn($base,$path,$query)=>$path==='/collection/vinilos')->once()->andReturn($this->html([$this->item()]));
         $client->shouldReceive('html')->withArgs(fn($base,$path,$query)=>$path==='/collection/cds')->once()->andThrow(new \RuntimeException('HTTP 503'));

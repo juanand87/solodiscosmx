@@ -151,8 +151,8 @@ class JumpsellerCatalog
             foreach ($data['@graph'] ?? (array_is_list($data) ? $data : [$data]) as $node) {
                 if (!is_array($node) || ($node['@type'] ?? null) !== 'Product' || rtrim($node['url'] ?? '', '/') !== rtrim($url, '/')) continue;
                 $offer = $node['offers'] ?? [];
-                if (($offer['priceCurrency'] ?? null) !== 'CLP' || !is_numeric($offer['price'] ?? null) || empty($node['name'])) {
-                    throw new RuntimeException('Ficha Jumpseller sin precio CLP o con variantes sin verificar.');
+                if (!in_array($offer['priceCurrency'] ?? null, ['MXN','CLP','USD','EUR'], true) || !is_numeric($offer['price'] ?? null) || empty($node['name'])) {
+                    throw new RuntimeException('Ficha Jumpseller sin moneda admitida o con variantes sin verificar.');
                 }
                 $title = $node['name'];
                 $description = $node['description'] ?? '';
@@ -182,7 +182,7 @@ class JumpsellerCatalog
                 }
                 $image = $node['image'] ?? null;
                 return ['title' => $title, 'description' => $description, 'image' => is_array($image) ? ($image[0] ?? null) : $image,
-                    'price' => $offer['price'], 'currency' => 'CLP', 'availability' => $status, 'source' => $source,
+                    'price' => $offer['price'], 'currency' => $offer['priceCurrency'], 'availability' => $status, 'source' => $source,
                     'condition' => match (basename($node['itemCondition'] ?? $offer['itemCondition'] ?? '')) {
                         'NewCondition' => 'Nuevo', 'UsedCondition' => 'Usado', default => '',
                     }];

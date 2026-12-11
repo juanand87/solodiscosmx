@@ -10,9 +10,9 @@ use App\Services\CatalogDiscovery;
 class DiscoverySeoTest extends TestCase {
     use RefreshDatabase;
     private function offer(string $artist='Adele',string $title='30',string $format='cd',?Store $store=null): Offer {
-        $store??=Store::firstOrCreate(['url'=>'https://shop.example'],['name'=>'Shop','platform'=>'shopify','currency'=>'CLP','active'=>true]);
+        $store??=Store::firstOrCreate(['url'=>'https://shop.example'],['name'=>'Shop','platform'=>'shopify','currency'=>'MXN','active'=>true]);
         $album=Album::create(['artist'=>$artist,'title'=>$title,'match_key'=>uniqid()]);
-        return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>$artist.' — '.$title,'format'=>$format,'condition'=>'new','currency'=>'CLP','price'=>12000,'availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/disc','image'=>'https://shop.example/cover.jpg']);
+        return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>$artist.' — '.$title,'format'=>$format,'condition'=>'new','currency'=>'MXN','price'=>12000,'availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/disc','image'=>'https://shop.example/cover.jpg']);
     }
     private function xpath($response): \DOMXPath {$dom=new \DOMDocument();@$dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());return new \DOMXPath($dom);}
     public function test_artist_aliases_share_one_canonical_hub_and_cards_link_to_original_album_pages(): void {

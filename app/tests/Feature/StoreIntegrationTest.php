@@ -7,7 +7,7 @@ use App\Models\{Store,StoreAccount,User};
 class StoreIntegrationTest extends TestCase {
     use RefreshDatabase;
     private function account(string $domain='shop.example'): StoreAccount {
-        $store=Store::create(['name'=>$domain,'url'=>'https://'.$domain,'platform'=>'woocommerce','active'=>true,'currency'=>'CLP','commercial_agreement_active'=>true]);
+        $store=Store::create(['name'=>$domain,'url'=>'https://'.$domain,'platform'=>'woocommerce','active'=>true,'currency'=>'MXN','commercial_agreement_active'=>true]);
         $account=new StoreAccount(['name'=>'Manager','email'=>'manager@'.$domain,'password'=>'ExamplePassword123']);
         $account->store_id=$store->id;$account->email_verified_at=now();$account->save();return $account;
     }
@@ -16,7 +16,7 @@ class StoreIntegrationTest extends TestCase {
         return session('integration_token');
     }
     private function order(array $overrides=[]): array {
-        return array_replace(['external_id'=>'123','status'=>'completed','currency'=>'CLP','ordered_at'=>'2026-11-20T12:00:00Z','source_updated_at'=>'2026-11-20T13:00:00Z','paid'=>true,'total'=>'20000.00','refunded'=>'0.00','units'=>2,'refunded_units'=>0,'attributed_to_solodiscos'=>true],$overrides);
+        return array_replace(['external_id'=>'123','status'=>'completed','currency'=>'MXN','ordered_at'=>'2026-11-20T12:00:00Z','source_updated_at'=>'2026-11-20T13:00:00Z','paid'=>true,'total'=>'20000.00','refunded'=>'0.00','units'=>2,'refunded_units'=>0,'attributed_to_solodiscos'=>true],$overrides);
     }
     public function test_keys_are_hashed_rotated_revoked_and_require_verified_store_access(): void {
         $this->get(route('portal.integration'))->assertRedirect(route('portal.login'));
@@ -59,7 +59,7 @@ class StoreIntegrationTest extends TestCase {
             $this->withToken($key)->postJson('/api/v1/woocommerce/orders',$this->order(['external_id'=>(string)$i]+$changes))->assertOk();
         }
         $response=$this->get(route('portal.integration',['from'=>'2026-11-01','to'=>'2026-11-30']))->assertOk();
-        $rows=$response->viewData('sales')->keyBy('currency');$this->assertCount(2,$rows);$this->assertEquals(20000,$rows['CLP']->net);$this->assertEquals(50,$rows['USD']->net);
+        $rows=$response->viewData('sales')->keyBy('currency');$this->assertCount(2,$rows);$this->assertEquals(20000,$rows['MXN']->net);$this->assertEquals(50,$rows['USD']->net);
         $this->getJson('/api/v1/woocommerce/summary')->assertOk()->assertHeader('Cache-Control','no-store, private')->assertJsonPath('store','shop.example')->assertJsonStructure(['catalog'=>['published'],'engagement'=>['clicks','topViews','scarce']]);
     }
     public function test_admin_sales_and_plugin_download_are_protected(): void {
@@ -85,7 +85,7 @@ class StoreIntegrationTest extends TestCase {
         $query='?from=2026-11-01&to=2026-11-30&store_id='.$other->store_id;
         $data=$this->withToken($key)->getJson('/api/v1/woocommerce/dashboard'.$query)->assertOk()->assertHeader('Cache-Control','no-store, private')
             ->assertJsonPath('clicks',20)->assertJsonPath('orders',2)->assertJsonPath('conversion_rate',10)->json();
-        $amounts=collect($data['amounts'])->keyBy('currency');$this->assertEquals(15000,$amounts['CLP']['net']);$this->assertEquals(40,$amounts['USD']['net']);
+        $amounts=collect($data['amounts'])->keyBy('currency');$this->assertEquals(15000,$amounts['MXN']['net']);$this->assertEquals(40,$amounts['USD']['net']);
         $this->getJson('/api/v1/woocommerce/attributed-orders'.$query)->assertOk()->assertJsonPath('total',2)->assertJsonCount(2,'data')->assertJsonMissing(['total'=>99999])->assertJsonMissingPath('data.0.store_id')->assertJsonMissingPath('data.0.token_hash');
         $this->withToken($otherKey)->getJson('/api/v1/woocommerce/dashboard'.$query)->assertOk()->assertJsonPath('conversion_rate',null);
         $this->withToken('invalid')->getJson('/api/v1/woocommerce/attributed-orders')->assertUnauthorized();

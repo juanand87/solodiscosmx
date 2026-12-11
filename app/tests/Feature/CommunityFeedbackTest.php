@@ -8,9 +8,9 @@ class CommunityFeedbackTest extends TestCase {
     use RefreshDatabase;
     private function opinion(array $overrides=[]):array{return array_merge(['rating'=>4,'comment'=>'Me ayuda a comparar discos.'],$overrides);}
     public function test_invitation_is_available_on_public_catalogue_pages_but_not_login():void{
-        $store=Store::create(['name'=>'Shop','url'=>'https://shop.example','platform'=>'shopify','currency'=>'CLP','active'=>true]);
+        $store=Store::create(['name'=>'Shop','url'=>'https://shop.example','platform'=>'shopify','currency'=>'MXN','active'=>true]);
         $album=Album::create(['match_key'=>hash('sha256','feedback-disc'),'artist'=>'Soda Stereo','title'=>'Canción Animal']);
-        Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>'feedback-disc','title'=>'Soda Stereo - Canción Animal','format'=>'vinyl','condition'=>'new','price'=>25500,'currency'=>'CLP','availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/disc']);
+        Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>'feedback-disc','title'=>'Soda Stereo - Canción Animal','format'=>'vinyl','condition'=>'new','price'=>25500,'currency'=>'MXN','availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/disc']);
         $this->get(\App\Services\AlbumUrl::route([$album,'vinyl']))->assertOk()->assertSee('id="feedback-dialog"',false)->assertSee('Enviar y ver producto')->assertSee('No opinar y ver producto')->assertSee('data-share-instagram',false)->assertSee('https://wa.me/?text=',false)->assertSee('https://www.facebook.com/sharer/sharer.php?u=',false)->assertSee('data-mobile-share',false)->assertDontSee('data-feedback-share',false);
         $this->get('/')->assertOk()->assertSee('id="feedback-dialog"',false)->assertSee(route('feedback.index'));
         $this->get('/login')->assertOk()->assertDontSee('id="feedback-dialog"',false)->assertDontSee('data-mobile-share',false);

@@ -57,7 +57,7 @@ class StorePortalController extends Controller {
         $filters=$r->validate(['format'=>['nullable',Rule::in(['cd','vinyl'])],'condition'=>['nullable',Rule::in(['new','used'])],'mode'=>['nullable',Rule::in(['opportunities','best'])]]);
         $store=$this->store();
         $eligible=DB::table('offers as o')->join('stores as s','s.id','=','o.store_id')->where('s.active',true)->whereNull('o.excluded_reason')->whereNull('o.missing_since')
-            ->whereNotNull('o.album_id')->where('o.availability','in_stock')->where('o.currency','CLP')->where('o.price','>',0)->whereIn('o.format',['cd','vinyl'])->whereIn('o.condition',['new','used'])->where('o.checked_at','>=',now()->subHours(72));
+            ->whereNotNull('o.album_id')->where('o.availability','in_stock')->where('o.currency','MXN')->where('o.price','>',0)->whereIn('o.format',['cd','vinyl'])->whereIn('o.condition',['new','used'])->where('o.checked_at','>=',now()->subHours(72));
         $own=(clone $eligible)->where('o.store_id',$store->id)->select('o.album_id','o.format','o.condition')->selectRaw('MIN(o.price) as price')->groupBy('o.album_id','o.format','o.condition');
         $others=(clone $eligible)->where('o.store_id','!=',$store->id)->select('o.album_id','o.format','o.condition')->selectRaw('MIN(o.price) as other_price, COUNT(DISTINCT o.store_id) as other_stores')->groupBy('o.album_id','o.format','o.condition');
         $query=DB::query()->fromSub($own,'own')->joinSub($others,'other',fn($j)=>$j->on('own.album_id','=','other.album_id')->on('own.format','=','other.format')->on('own.condition','=','other.condition'))

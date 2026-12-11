@@ -8,11 +8,11 @@ use App\Services\{StoreConditions,PriceHistory,StoreClient,CatalogImporter};
 
 class StoreConditionsTest extends TestCase {
     use RefreshDatabase;
-    private function store(): Store {return Store::create(['name'=>'Punto','url'=>'https://example.com','platform'=>'shopify','currency'=>'CLP','default_condition'=>'unknown','logo_checked_at'=>now()]);}
+    private function store(): Store {return Store::create(['name'=>'Punto','url'=>'https://example.com','platform'=>'shopify','currency'=>'MXN','default_condition'=>'unknown','logo_checked_at'=>now()]);}
     private function offer(Store $store,array $extra=[]): Offer {
         $album=Album::firstOrCreate(['match_key'=>str_repeat('a',64)],['artist'=>'Artist','title'=>'Album']);
         return Offer::create($extra+['store_id'=>$store->id,'external_id'=>uniqid(),'album_id'=>$album->id,'title'=>'Artist - Album','format'=>'cd',
-            'condition'=>'unknown','price'=>12000,'currency'=>'CLP','availability'=>'in_stock','checked_at'=>now(),'url'=>'https://example.com/product']);
+            'condition'=>'unknown','price'=>12000,'currency'=>'MXN','availability'=>'in_stock','checked_at'=>now(),'url'=>'https://example.com/product']);
     }
     public function test_forced_condition_applies_existing_catalog_including_reviewed_offers_without_faking_price_or_stock_changes(): void {
         $store=$this->store();$offer=$this->offer($store,['reviewed'=>true]);app(PriceHistory::class)->record($offer);
@@ -48,7 +48,7 @@ class StoreConditionsTest extends TestCase {
         $store=$this->store();$offer=$this->offer($store);$this->actingAs(User::factory()->create());
         $this->get(route('stores.edit',$store))->assertOk()->assertSee('Identificar automáticamente si es nuevo o usado')->assertSee('Todos los productos son nuevos')->assertSee('Todos los productos son usados');
         $client=\Mockery::mock(StoreClient::class);$client->shouldReceive('validateUrl')->andReturn(['93.184.215.14']);$this->app->instance(StoreClient::class,$client);
-        $this->put(route('stores.update',$store),['name'=>$store->name,'url'=>$store->url,'platform'=>'shopify','currency'=>'CLP',
+        $this->put(route('stores.update',$store),['name'=>$store->name,'url'=>$store->url,'platform'=>'shopify','currency'=>'MXN',
             'default_condition'=>'new','interval_hours'=>48,'active'=>1])->assertRedirect(route('admin'))->assertSessionHasNoErrors();
         $this->assertSame('new',$store->fresh()->default_condition);$this->assertSame('new',$offer->fresh()->condition);
         $this->put(route('offers.update',$offer),['artist'=>'Artist','album'=>'Album','format'=>'cd','condition'=>'used'])->assertSessionHasErrors('condition');
@@ -89,11 +89,11 @@ class StoreConditionsTest extends TestCase {
         app(StoreConditions::class)->configure($store,['default_condition'=>'category','used_condition_categories'=>'de-segunda','category_condition_fallback'=>'new']);
         $client=\Mockery::mock(StoreClient::class);$client->shouldReceive('get')->andReturn([
             ['id'=>12,'name'=>'Artist - Album CD Nuevo','type'=>'simple','categories'=>[['name'=>'Ocasión','slug'=>'de-segunda']],
-                'prices'=>['price'=>'12000','currency_minor_unit'=>0,'currency_code'=>'CLP'],'is_in_stock'=>true],
+                'prices'=>['price'=>'12000','currency_minor_unit'=>0,'currency_code'=>'MXN'],'is_in_stock'=>true],
             ['id'=>13,'name'=>'Artist - Another CD Nuevo','type'=>'simple','tags'=>[['name'=>'de-segunda']],
-                'prices'=>['price'=>'14000','currency_minor_unit'=>0,'currency_code'=>'CLP'],'is_in_stock'=>true],
+                'prices'=>['price'=>'14000','currency_minor_unit'=>0,'currency_code'=>'MXN'],'is_in_stock'=>true],
             ['id'=>14,'name'=>'Artist - Third CD Usado','type'=>'simple','categories'=>[['name'=>'Rock','slug'=>'rock']],
-                'prices'=>['price'=>'15000','currency_minor_unit'=>0,'currency_code'=>'CLP'],'is_in_stock'=>true]
+                'prices'=>['price'=>'15000','currency_minor_unit'=>0,'currency_code'=>'MXN'],'is_in_stock'=>true]
         ]);$this->app->instance(StoreClient::class,$client);
         $run=ScrapeRun::create(['store_id'=>$store->id]);$run->setRelation('store',$stale);app(CatalogImporter::class)->run($run);
         $this->assertSame('success',$run->fresh()->status);
@@ -107,7 +107,7 @@ class StoreConditionsTest extends TestCase {
         $store=$this->store();$this->actingAs(User::factory()->create());
         $this->get(route('stores.edit',$store))->assertOk()->assertSee('Identificar condición por categoría')->assertSee('new_condition_categories')->assertSee('used_condition_categories');
         $client=\Mockery::mock(StoreClient::class);$client->shouldReceive('validateUrl')->andReturn(['93.184.215.14']);$this->app->instance(StoreClient::class,$client);
-        $data=['name'=>$store->name,'url'=>$store->url,'platform'=>'woocommerce','currency'=>'CLP','default_condition'=>'category','interval_hours'=>48,'active'=>1];
+        $data=['name'=>$store->name,'url'=>$store->url,'platform'=>'woocommerce','currency'=>'MXN','default_condition'=>'category','interval_hours'=>48,'active'=>1];
         $this->put(route('stores.update',$store),$data)->assertSessionHasErrors('new_condition_categories');
         $this->put(route('stores.update',$store),$data+['new_condition_categories'=>'Vinílos nuevos','used_condition_categories'=>'vinilos-nuevos'])->assertSessionHasErrors('used_condition_categories');
         $this->put(route('stores.update',$store),$data+['new_condition_categories'=>'Nuevos','category_condition_fallback'=>'invalid'])->assertSessionHasErrors('category_condition_fallback');

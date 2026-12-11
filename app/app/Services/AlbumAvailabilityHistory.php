@@ -7,7 +7,7 @@ class AlbumAvailabilityHistory {
         $offers=$album->offers()->discoverable()->where('format',$format)->with('store')->get();
         $ids=$offers->pluck('id');$candidates=[];
         $add=function($offer,$price,$currency,$at)use(&$candidates){
-            if(!$at || !$price || $price<=0 || !in_array($currency,['CLP','USD','EUR']))return;
+            if(!$at || !$price || $price<=0 || !in_array($currency,['MXN','USD','EUR']))return;
             $candidates[]=['store'=>$offer->store,'price'=>$price,'currency'=>$currency,'at'=>\Carbon\Carbon::parse($at)];
         };
         $observations=DB::table('offer_observations')->whereIn('offer_id',$ids)->where('availability','in_stock')->orderByDesc('created_at')->get()->groupBy('offer_id');

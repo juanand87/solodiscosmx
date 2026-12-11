@@ -13,12 +13,12 @@ class StorePartnerAccessTest extends TestCase {
         config(['store-portal.show_agreement' => true]);
     }
     private function account(string $host='partner.example'): StoreAccount {
-        $store=Store::create(['name'=>$host,'url'=>'https://'.$host,'platform'=>'woocommerce','active'=>true,'currency'=>'CLP','default_condition'=>'unknown','interval_hours'=>48]);
+        $store=Store::create(['name'=>$host,'url'=>'https://'.$host,'platform'=>'woocommerce','active'=>true,'currency'=>'MXN','default_condition'=>'unknown','interval_hours'=>48]);
         $account=new StoreAccount(['name'=>'Manager','email'=>'manager@'.$host,'password'=>'ExamplePassword123']);$account->store_id=$store->id;$account->email_verified_at=now();$account->save();return $account;
     }
     private function offers(Store $store,int $count=10): array {
         $offers=[];
-        for($i=0;$i<$count;$i++){$album=Album::create(['artist'=>'Artist','title'=>'Album '.$store->id.' '.$i,'match_key'=>'states-'.$store->id.'-'.$i]);$offers[]=Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>'disc-'.$i,'title'=>$album->title,'price'=>20000,'currency'=>'CLP','format'=>'cd','condition'=>'new','availability'=>'in_stock','checked_at'=>now(),'url'=>$store->url.'/disc/'.$i]);}
+        for($i=0;$i<$count;$i++){$album=Album::create(['artist'=>'Artist','title'=>'Album '.$store->id.' '.$i,'match_key'=>'states-'.$store->id.'-'.$i]);$offers[]=Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>'disc-'.$i,'title'=>$album->title,'price'=>20000,'currency'=>'MXN','format'=>'cd','condition'=>'new','availability'=>'in_stock','checked_at'=>now(),'url'=>$store->url.'/disc/'.$i]);}
         return $offers;
     }
     private function signingData(StoreAccount $account): array {
@@ -31,7 +31,7 @@ class StorePartnerAccessTest extends TestCase {
         $account=$this->account();$store=$account->store;
         $this->actingAs(User::factory()->create(),'web');
         $this->get(route('stores.edit',$store))->assertOk()->assertSee('Acuerdo comercial activo')->assertSee('name="commercial_agreement_active"',false)->assertSee('Referencia del documento firmado')->assertSee('Fecha de firma')->assertDontSee('Comisión propuesta:');
-        $data=['name'=>$store->name,'url'=>$store->url,'platform'=>'woocommerce','active'=>1,'currency'=>'CLP','default_condition'=>'unknown','interval_hours'=>48,'portal_limited'=>1,'catalog_visibility_percent'=>25,'commercial_agreement_active'=>1,'commercial_agreement_reference'=>'Acuerdo externo 2026','commercial_agreement_signed_at'=>now()->toDateString()];
+        $data=['name'=>$store->name,'url'=>$store->url,'platform'=>'woocommerce','active'=>1,'currency'=>'MXN','default_condition'=>'unknown','interval_hours'=>48,'portal_limited'=>1,'catalog_visibility_percent'=>25,'commercial_agreement_active'=>1,'commercial_agreement_reference'=>'Acuerdo externo 2026','commercial_agreement_signed_at'=>now()->toDateString()];
         $this->put(route('stores.update',$store),$data)->assertRedirect(route('admin'))->assertSessionHasNoErrors();
         $this->assertTrue($store->fresh()->isAssociated());$this->assertSame(100,$store->fresh()->visibilityPercent());
         DB::table('store_integrations')->insert(['store_id'=>$store->id,'domain'=>'partner.example','token_hash'=>str_repeat('a',64),'created_at'=>now(),'updated_at'=>now()]);
@@ -43,7 +43,7 @@ class StorePartnerAccessTest extends TestCase {
     public function test_association_requires_real_agreement_details_with_spanish_errors():void {
         config(['store-portal.show_agreement'=>false]);
         $store=$this->account()->store;$this->actingAs(User::factory()->create(),'web');
-        $data=['name'=>$store->name,'url'=>$store->url,'platform'=>'woocommerce','currency'=>'CLP','default_condition'=>'unknown','interval_hours'=>48,'commercial_agreement_active'=>1];
+        $data=['name'=>$store->name,'url'=>$store->url,'platform'=>'woocommerce','currency'=>'MXN','default_condition'=>'unknown','interval_hours'=>48,'commercial_agreement_active'=>1];
         $this->put(route('stores.update',$store),$data)->assertSessionHasErrors([
             'commercial_agreement_reference'=>'Indica la referencia del documento firmado para activar el acuerdo comercial.',
             'commercial_agreement_signed_at'=>'Indica la fecha de firma para activar el acuerdo comercial.',
@@ -69,7 +69,7 @@ class StorePartnerAccessTest extends TestCase {
     }
     public function test_random_five_are_per_visit_and_filters_or_pages_never_expand_the_selection(): void {
         $account=$this->account();$store=$account->store;$offers=$this->offers($store,33);$other=$this->account('competitor.example')->store;
-        foreach($offers as $i=>$offer)Offer::create(['store_id'=>$other->id,'album_id'=>$offer->album_id,'external_id'=>'other-'.$i,'title'=>$offer->title,'price'=>19000,'currency'=>'CLP','format'=>'cd','condition'=>'new','availability'=>'in_stock','checked_at'=>now(),'url'=>$other->url.'/disc/'.$i]);
+        foreach($offers as $i=>$offer)Offer::create(['store_id'=>$other->id,'album_id'=>$offer->album_id,'external_id'=>'other-'.$i,'title'=>$offer->title,'price'=>19000,'currency'=>'MXN','format'=>'cd','condition'=>'new','availability'=>'in_stock','checked_at'=>now(),'url'=>$other->url.'/disc/'.$i]);
         $this->actingAs($account,'store');$this->assertSame(33,$this->get(route('portal.prices'))->viewData('products')->total());
         $store->update(['portal_limited'=>true]);$first=$this->get(route('portal.prices'))->assertOk();$ids=$first->viewData('products')->pluck('album_id')->all();$visit=$first->viewData('visit');$this->assertCount(5,$ids);
         foreach([['page'=>99],['format'=>'cd'],['condition'=>'new'],['visit'=>'forged','full_access'=>1]] as $filters){$again=$this->get(route('portal.prices',$filters))->assertOk();$this->assertSame($ids,$again->viewData('products')->pluck('album_id')->all());$this->assertSame($visit,$again->viewData('visit'));}
@@ -91,7 +91,7 @@ class StorePartnerAccessTest extends TestCase {
         $store->update(['commercial_agreement_active'=>false,'portal_limited'=>false]);$this->assertSame(11,Offer::available()->where('store_id',$store->id)->count());
     }
     public function test_administrator_controls_percentage_and_store_cannot_forge_it(): void {
-        $account=$this->account();$store=$account->store;$payload=['name'=>$store->name,'url'=>$store->url,'platform'=>'woocommerce','currency'=>'CLP','default_condition'=>'unknown','interval_hours'=>48,'active'=>1,'portal_limited'=>1,'catalog_visibility_percent'=>37];
+        $account=$this->account();$store=$account->store;$payload=['name'=>$store->name,'url'=>$store->url,'platform'=>'woocommerce','currency'=>'MXN','default_condition'=>'unknown','interval_hours'=>48,'active'=>1,'portal_limited'=>1,'catalog_visibility_percent'=>37];
         $this->actingAs($account,'store')->put(route('stores.update',$store),$payload)->assertRedirect(route('login'));$this->assertFalse($store->fresh()->isLimited());
         $client=\Mockery::mock(StoreClient::class);$client->shouldReceive('validateUrl')->andReturn(['93.184.215.14']);$this->app->instance(StoreClient::class,$client);
         $this->actingAs(User::factory()->create(),'web')->get(route('stores.edit',$store))->assertOk()->assertSee('Limitar tienda');

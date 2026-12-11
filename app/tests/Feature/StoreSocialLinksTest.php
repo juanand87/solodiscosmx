@@ -6,7 +6,7 @@ use App\Models\{Store,User,Album,Offer};
 use App\Services\{StoreClient,CatalogDiscovery};
 class StoreSocialLinksTest extends TestCase {
     use RefreshDatabase;
-    private function data(array $extra=[]):array {return $extra+['name'=>'Mi tienda','url'=>'https://shop.example','platform'=>'woocommerce','currency'=>'CLP','default_condition'=>'unknown','interval_hours'=>48,'active'=>1];}
+    private function data(array $extra=[]):array {return $extra+['name'=>'Mi tienda','url'=>'https://shop.example','platform'=>'woocommerce','currency'=>'MXN','default_condition'=>'unknown','interval_hours'=>48,'active'=>1];}
     private function xpath($response):\DOMXPath {$dom=new \DOMDocument();@$dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());return new \DOMXPath($dom);}
     public function test_admin_can_save_show_and_remove_social_profiles():void {
         $client=\Mockery::mock(StoreClient::class);$client->shouldReceive('validateUrl')->andReturn(['93.184.215.14']);$this->app->instance(StoreClient::class,$client);
@@ -30,7 +30,7 @@ class StoreSocialLinksTest extends TestCase {
         $store=Store::create($this->data());$other=Store::create($this->data(['name'=>'Otra','url'=>'https://other.example']));
         foreach([[$store,'cd'],[$store,'vinyl'],[$other,'cd']] as [$shop,$format]){
             $album=Album::create(['artist'=>'Artista','title'=>'Disco '.$format,'match_key'=>uniqid()]);
-            Offer::create(['store_id'=>$shop->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>$album->title,'format'=>$format,'condition'=>'new','price'=>10000,'currency'=>'CLP','availability'=>'in_stock','checked_at'=>now(),'url'=>$shop->url.'/disc']);
+            Offer::create(['store_id'=>$shop->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>$album->title,'format'=>$format,'condition'=>'new','price'=>10000,'currency'=>'MXN','availability'=>'in_stock','checked_at'=>now(),'url'=>$shop->url.'/disc']);
         }
         $path=app(CatalogDiscovery::class)->storePath($store);$xp=$this->xpath($this->get($path.'?q=Disco&condition=new&sort=price_asc&format=vinyl')->assertOk());
         foreach(['cd','vinyl','total'] as $format){

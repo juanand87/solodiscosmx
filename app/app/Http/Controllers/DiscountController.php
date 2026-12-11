@@ -17,7 +17,7 @@ class DiscountController extends Controller {
         return view('discounts',compact('products','filters')+['stores'=>Store::where('active',true)->orderBy('name')->get(['id','name']),'charts'=>$discounts->charts($products->items())]);
     }
     public function history(Request $r,Offer $offer,InitialPriceDiscounts $discounts){
-        abort_unless($offer->isPublished() && $offer->currency==='CLP',404);
+        abort_unless($offer->isPublished() && $offer->currency==='MXN',404);
         $baseline=$discounts->query()->where('o.id',$offer->id)->first();
         $chart=$discounts->charts([$offer])[$offer->id];
         return view('price-history',compact('offer','baseline','chart')+['observations'=>$discounts->observations($offer->id)->where('created_at','<=',$offer->checked_at)->paginate(50)->withQueryString()]);

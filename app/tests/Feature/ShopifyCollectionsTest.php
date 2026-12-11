@@ -7,13 +7,13 @@ use App\Services\{StoreClient,CatalogImporter};
 
 class ShopifyCollectionsTest extends TestCase {
     use RefreshDatabase;
-    private function store(): Store { return Store::create(['name'=>'La Tienda Nacional','url'=>'https://latiendanacional.cl','platform'=>'shopify','currency'=>'CLP','logo_checked_at'=>now()]); }
+    private function store(): Store { return Store::create(['name'=>'La Tienda Nacional','url'=>'https://latiendanacional.cl','platform'=>'shopify','currency'=>'MXN','logo_checked_at'=>now()]); }
     private function product(int $id,string $title,string $type='VINILO',bool $available=true): array {
         return ['title'=>$title,'product_type'=>$type,'handle'=>'disco-'.$id,'variants'=>[['id'=>$id,'title'=>'Default Title','price'=>'29990','available'=>$available,'sku'=>'SKU'.$id]]];
     }
     public function test_only_configured_music_collections_are_imported_and_suffixes_do_not_split_albums(): void {
         $store=$this->store();$client=\Mockery::mock(StoreClient::class);
-        Offer::create(['store_id'=>$store->id,'external_id'=>'3','title'=>'CONGRESO - POR AMOR AL VIENTO','format'=>'cd','currency'=>'CLP','availability'=>'in_stock','url'=>'https://latiendanacional.cl/products/disco-3','checked_at'=>now()]);
+        Offer::create(['store_id'=>$store->id,'external_id'=>'3','title'=>'CONGRESO - POR AMOR AL VIENTO','format'=>'cd','currency'=>'MXN','availability'=>'in_stock','url'=>'https://latiendanacional.cl/products/disco-3','checked_at'=>now()]);
         $client->shouldReceive('get')->withArgs(fn($base,$path,$q)=>$path==='/collections/vinilos/products.json')->once()->andReturn(['products'=>[$this->product(1,'CONGRESO - POR AMOR AL VIENTO (LP) | VINILO'),$this->product(2,'(PREVENTA) LOS PRISIONEROS - BOX SET (3LP) | VINILO')]]);
         $client->shouldReceive('get')->withArgs(fn($base,$path,$q)=>$path==='/collections/cds/products.json')->once()->andReturn(['products'=>[$this->product(3,'CONGRESO - POR AMOR AL VIENTO (CD) | CD','CD',false),$this->product(4,'Libro - Música CD','LIBRO')]]);
         $this->app->instance(StoreClient::class,$client);

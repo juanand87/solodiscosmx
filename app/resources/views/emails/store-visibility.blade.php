@@ -13,15 +13,15 @@
 @endif
 <p>Durante <strong>{{ \Carbon\Carbon::parse($data['from'])->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($data['to'])->format('d/m/Y') }}</strong>, estos fueron sus resultados en nuestra plataforma:</p>
 <ul style="padding-left:22px">
-<li>🔎 <strong>{{ number_format($data['views'],0,',','.') }} consultas</strong> de fichas donde aparecieron sus productos.</li>
-<li>🖱️ <strong>{{ number_format($data['clicks'],0,',','.') }} clics</strong> directamente hacia su tienda.</li>
-@if($data['top_title'])<li>💿 <strong>{{ $data['top_title'] }}</strong>, su producto que generó más clics (<strong>{{ number_format($data['top_clicks'],0,',','.') }}</strong>).</li>@endif
+<li>🔎 <strong>{{ number_format($data['views'],0,'.',',') }} consultas</strong> de fichas donde aparecieron sus productos.</li>
+<li>🖱️ <strong>{{ number_format($data['clicks'],0,'.',',') }} clics</strong> directamente hacia su tienda.</li>
+@if($data['top_title'])<li>💿 <strong>{{ $data['top_title'] }}</strong>, su producto que generó más clics (<strong>{{ number_format($data['top_clicks'],0,'.',',') }}</strong>).</li>@endif
 </ul>
 @if($data['measured_from'])<p style="font-size:13px;color:#59675e">Medición disponible desde el {{ \Carbon\Carbon::parse($data['measured_from'])->format('d/m/Y') }} dentro del período indicado.</p>
 @else<p style="font-size:13px;color:#59675e">La medición todavía no tiene un período disponible para esta tienda.</p>@endif
 <div style="background:#f0f6e8;border-left:4px solid #85aa32;padding:16px;border-radius:8px">
 <p style="margin-top:0"><strong>Actualmente, su tienda tiene un {{ $notice->visibility_percent }}% de visibilidad en SoloDiscos.</strong></p>
-<p style="margin-bottom:0">Al registrar este aviso, <strong>{{ number_format($data['visible_products'],0,',','.') }} de {{ number_format($data['eligible_products'],0,',','.') }} publicaciones aptas</strong> estaban visibles en el catálogo público. Las demás permanecen en su catálogo privado. Esta cantidad puede cambiar al actualizarse el catálogo.</p>
+<p style="margin-bottom:0">Al registrar este aviso, <strong>{{ number_format($data['visible_products'],0,'.',',') }} de {{ number_format($data['eligible_products'],0,'.',',') }} publicaciones aptas</strong> estaban visibles en el catálogo público. Las demás permanecen en su catálogo privado. Esta cantidad puede cambiar al actualizarse el catálogo.</p>
 </div>
 @if(config('store-portal.show_agreement'))
 <p><strong>Imaginen las oportunidades de llegar a nuevos compradores con todo su catálogo apto disponible.</strong></p>

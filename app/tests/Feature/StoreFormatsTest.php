@@ -13,12 +13,12 @@ class StoreFormatsTest extends TestCase
 
     private function store(): Store
     {
-        return Store::create(['name'=>'Tienda', 'url'=>'https://example.com', 'platform'=>'shopify', 'currency'=>'CLP', 'default_condition'=>'unknown', 'logo_checked_at'=>now()]);
+        return Store::create(['name'=>'Tienda', 'url'=>'https://example.com', 'platform'=>'shopify', 'currency'=>'MXN', 'default_condition'=>'unknown', 'logo_checked_at'=>now()]);
     }
 
     private function offer(Store $store, array $extra = []): Offer
     {
-        return Offer::create($extra + ['store_id'=>$store->id, 'external_id'=>uniqid(), 'title'=>'Artist - Album', 'format'=>'unknown', 'condition'=>'new', 'price'=>12000, 'currency'=>'CLP', 'availability'=>'in_stock', 'checked_at'=>now(), 'url'=>'https://example.com/product']);
+        return Offer::create($extra + ['store_id'=>$store->id, 'external_id'=>uniqid(), 'title'=>'Artist - Album', 'format'=>'unknown', 'condition'=>'new', 'price'=>12000, 'currency'=>'MXN', 'availability'=>'in_stock', 'checked_at'=>now(), 'url'=>'https://example.com/product']);
     }
 
     public function test_saving_fallback_updates_unknown_offers_but_preserves_known_manual_and_excluded_products(): void
@@ -58,7 +58,7 @@ class StoreFormatsTest extends TestCase
         $client = \Mockery::mock(StoreClient::class);
         $client->shouldReceive('validateUrl')->andReturn(['93.184.215.14']);
         $this->app->instance(StoreClient::class, $client);
-        $data = ['name'=>$store->name, 'url'=>$store->url, 'platform'=>'shopify', 'currency'=>'CLP', 'default_condition'=>'unknown', 'default_format'=>'cd', 'interval_hours'=>48, 'active'=>1];
+        $data = ['name'=>$store->name, 'url'=>$store->url, 'platform'=>'shopify', 'currency'=>'MXN', 'default_condition'=>'unknown', 'default_format'=>'cd', 'interval_hours'=>48, 'active'=>1];
         $this->put(route('stores.update', $store), $data)->assertRedirect(route('admin'))->assertSessionHasNoErrors();
         $this->assertSame('cd', $store->fresh()->default_format);
         $this->put(route('stores.update', $store), array_replace($data, ['default_format'=>'dvd']))->assertSessionHasErrors('default_format');

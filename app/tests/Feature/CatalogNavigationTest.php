@@ -7,10 +7,10 @@ use App\Models\{Album,Offer,Store};
 class CatalogNavigationTest extends TestCase {
     use RefreshDatabase;
     private function catalogue(int $count=1): Offer {
-        $store=Store::create(['name'=>'Shop','url'=>'https://shop.example','platform'=>'shopify','currency'=>'CLP','logo_url'=>'https://shop.example/logo.png']);
+        $store=Store::create(['name'=>'Shop','url'=>'https://shop.example','platform'=>'shopify','currency'=>'MXN','logo_url'=>'https://shop.example/logo.png']);
         for($i=1;$i<=$count;$i++){
             $album=Album::create(['match_key'=>hash('sha256','navigation-'.$i),'artist'=>'Artist','title'=>'Album '.$i]);
-            $offer=Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>(string)$i,'title'=>'Artist - Album '.$i,'format'=>'cd','condition'=>'new','currency'=>'CLP','price'=>10000,'availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/product/'.$i]);
+            $offer=Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>(string)$i,'title'=>'Artist - Album '.$i,'format'=>'cd','condition'=>'new','currency'=>'MXN','price'=>10000,'availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/product/'.$i]);
         }
         return $offer;
     }
@@ -93,9 +93,9 @@ class CatalogNavigationTest extends TestCase {
             $response->assertOk();$dom=new \DOMDocument();@$dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());
             $xpath=new \DOMXPath($dom);return $xpath->query('//article[contains(concat(" ",normalize-space(@class)," ")," offer-best-price ")]');
         };
-        $all=$check($this->get(\App\Services\AlbumUrl::route([$offer->album_id,'cd'])));$this->assertSame(1,$all->length);$this->assertStringContainsString('9.000',$all->item(0)->textContent);
+        $all=$check($this->get(\App\Services\AlbumUrl::route([$offer->album_id,'cd'])));$this->assertSame(1,$all->length);$this->assertStringContainsString('9,000.00',$all->item(0)->textContent);
         $new=$check($this->get(\App\Services\AlbumUrl::route([$offer->album_id,'cd','condition'=>'new'])));$this->assertSame(2,$new->length);
-        foreach($new as $row){$this->assertStringContainsString('Mejor precio',$row->textContent);$this->assertStringContainsString('10.000',$row->textContent);}
+        foreach($new as $row){$this->assertStringContainsString('Mejor precio',$row->textContent);$this->assertStringContainsString('10,000.00',$row->textContent);}
     }
     public function test_guest_navigation_and_logo_controls_are_public_without_an_admin_button(): void {
         $this->catalogue();

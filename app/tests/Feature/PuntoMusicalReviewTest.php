@@ -7,9 +7,9 @@ use App\Services\{PuntoMusicalReview,ProductNormalizer};
 
 class PuntoMusicalReviewTest extends TestCase {
     use RefreshDatabase;
-    private function store(string $url): Store { return Store::firstOrCreate(['url'=>$url],['name'=>'Store','platform'=>'woocommerce','currency'=>'CLP','logo_checked_at'=>now()]); }
+    private function store(string $url): Store { return Store::firstOrCreate(['url'=>$url],['name'=>'Store','platform'=>'woocommerce','currency'=>'MXN','logo_checked_at'=>now()]); }
     private function offer(Store $store,array $values): Offer {
-        return Offer::create($values+['store_id'=>$store->id,'external_id'=>uniqid(),'title'=>'LP – LOVE LINES – CD','format'=>'unknown','currency'=>'CLP','price'=>29900,'availability'=>'in_stock','checked_at'=>now()->subDay(),'url'=>$store->url.'/product','source_metadata'=>['categories'=>['Anglo']]]);
+        return Offer::create($values+['store_id'=>$store->id,'external_id'=>uniqid(),'title'=>'LP – LOVE LINES – CD','format'=>'unknown','currency'=>'MXN','price'=>29900,'availability'=>'in_stock','checked_at'=>now()->subDay(),'url'=>$store->url.'/product','source_metadata'=>['categories'=>['Anglo']]]);
     }
     public function test_reclassifies_formats_excludes_videos_and_preserves_stock_and_manual_reviews(): void {
         $store=$this->store('https://puntomusical.cl');

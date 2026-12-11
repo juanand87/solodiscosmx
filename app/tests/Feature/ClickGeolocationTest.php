@@ -28,7 +28,7 @@ class ClickGeolocationTest extends TestCase
 
     private function click(?string $ip='2.125.160.216'): OutboundClick
     {
-        $store=Store::create(['name'=>'Geo shop','url'=>'https://geo.example','platform'=>'shopify','currency'=>'CLP','active'=>true]);
+        $store=Store::create(['name'=>'Geo shop','url'=>'https://geo.example','platform'=>'shopify','currency'=>'MXN','active'=>true]);
         return OutboundClick::create(['store_id'=>$store->id,'product_title'=>'Existing click','format'=>'cd','clicked_at'=>now(),'ip'=>$ip,'masked_ip'=>'2.125.160.*','source'=>'Directo','device'=>'Escritorio','browser'=>'Firefox','os'=>'Windows']);
     }
 
@@ -65,7 +65,7 @@ class ClickGeolocationTest extends TestCase
     {
         $seed=$this->click();$store=Store::find($seed->store_id);$seed->delete();
         $album=Album::create(['artist'=>'Geo Artist','title'=>'Geo Album','match_key'=>'geo-album']);
-        $offer=Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'title'=>'Geo Disc','external_id'=>'1','url'=>$store->url.'/disc','price'=>10000,'currency'=>'CLP','format'=>'cd','condition'=>'new','availability'=>'in_stock','checked_at'=>now()]);
+        $offer=Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'title'=>'Geo Disc','external_id'=>'1','url'=>$store->url.'/disc','price'=>10000,'currency'=>'MXN','format'=>'cd','condition'=>'new','availability'=>'in_stock','checked_at'=>now()]);
         $this->withServerVariables(['REMOTE_ADDR'=>'2.125.160.216'])->withHeader('User-Agent','Mozilla/5.0 Firefox/130.0')->get(route('offers.visit',$offer))->assertRedirect($offer->url);
         $this->assertDatabaseHas('outbound_clicks',['offer_id'=>$offer->id,'city'=>'Boxford']);
         config(['geolocation.database'=>__DIR__.'/missing.mmdb']);

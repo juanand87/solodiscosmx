@@ -8,9 +8,9 @@ use App\Models\{Album,Offer,Store};
 class SeoTest extends TestCase {
     use RefreshDatabase;
     private function offer(string $format='cd'): Offer {
-        $store=Store::firstOrCreate(['url'=>'https://shop.example'],['name'=>'Shop','platform'=>'shopify','currency'=>'CLP','active'=>true]);
+        $store=Store::firstOrCreate(['url'=>'https://shop.example'],['name'=>'Shop','platform'=>'shopify','currency'=>'MXN','active'=>true]);
         $album=Album::create(['artist'=>'Adele','title'=>'30 & Live </script><script>alert(1)</script>','match_key'=>uniqid()]);
-        return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>'Disc','format'=>$format,'condition'=>'new','currency'=>'CLP','price'=>12000,'availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/disc','image'=>'https://shop.example/cover.jpg']);
+        return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>'Disc','format'=>$format,'condition'=>'new','currency'=>'MXN','price'=>12000,'availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/disc','image'=>'https://shop.example/cover.jpg']);
     }
     private function xpath($response): \DOMXPath {$dom=new \DOMDocument();@$dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());return new \DOMXPath($dom);}
     public function test_home_declares_real_bitmap_favicons_and_an_organization_logo(): void {
@@ -34,20 +34,21 @@ class SeoTest extends TestCase {
         $response=$this->get(\App\Services\AlbumUrl::route([$offer->album_id,'cd']).'?return_to=%2F%3Fpage%3D2&utm_source=test')->assertOk();$xp=$this->xpath($response);
         $this->assertSame(\App\Services\SeoMetadata::url(\App\Services\AlbumUrl::path($offer->album,'cd')),$xp->evaluate('string(//link[@rel="canonical"]/@href)'));
         $this->assertSame(1,$xp->query('//title')->length);$this->assertSame(1,$xp->query('//meta[@name="description"]')->length);
-        $this->assertStringContainsString('CD',$xp->evaluate('string(//title)'));$this->assertStringContainsString('$12.000',$xp->evaluate('string(//meta[@name="description"]/@content)'));
+        $this->assertStringContainsString('CD',$xp->evaluate('string(//title)'));$this->assertStringContainsString('$12,000.00',$xp->evaluate('string(//meta[@name="description"]/@content)'));
         $this->assertSame('https://shop.example/cover.jpg',$xp->evaluate('string(//meta[@property="og:image"]/@content)'));
         $graph=json_decode($xp->evaluate('string(//script[@type="application/ld+json"])'),true,512,JSON_THROW_ON_ERROR);
         $this->assertSame('https://schema.org',$graph['@context']??null);
         $this->assertStringNotContainsString('<?php',json_encode($graph,JSON_THROW_ON_ERROR));
         $this->assertSame('MusicAlbum',$graph['@graph'][0]['@type']);$this->assertSame($offer->album->title,$graph['@graph'][0]['name']);
         $this->assertStringNotContainsString('aggregateRating',json_encode($graph));$this->assertStringNotContainsString('AggregateOffer',json_encode($graph));
-        // The intentional Tag Manager bootstrap is the only permitted inline script.
-        $inline=$xp->query('//script[not(@src) and not(@type)]');$this->assertSame(1,$inline->length);
+        // Only the intentional Tag Manager bootstrap and first-party visit confirmation are inline.
+        $inline=$xp->query('//script[not(@src) and not(@type)]');$this->assertSame(2,$inline->length);
         $this->assertStringContainsString('https://www.googletagmanager.com/gtm.js',$inline->item(0)->textContent);
+        $this->assertStringContainsString('/visita/confirmar',str_replace('\\/','/',$inline->item(1)->textContent));
         $offer->album->update(['title'=>str_repeat('Álbum de nombre largo ',10)]);
         $long=$this->xpath($this->get(\App\Services\AlbumUrl::route([$offer->album_id,'cd']))->assertOk());
         $this->assertLessThanOrEqual(73,mb_strlen($long->evaluate('string(//title)')));
-        $this->assertStringContainsString('$12.000',$long->evaluate('string(//meta[@name="description"]/@content)'));
+        $this->assertStringContainsString('$12,000.00',$long->evaluate('string(//meta[@name="description"]/@content)'));
     }
     public function test_filters_are_noindex_but_main_formats_and_paginated_catalog_have_own_canonical(): void {
         config(['app.url'=>'https://www.solodiscos.cl']);$offer=$this->offer();
@@ -70,7 +71,7 @@ class SeoTest extends TestCase {
     }
     public function test_sitemap_shards_are_bounded_and_complete_across_1000_items(): void {
         $offer=$this->offer();$albums=[];$offers=[];
-        for($i=100;$i<=1100;$i++){$albums[]=['id'=>$i,'artist'=>'Artist','title'=>'Album '.$i,'match_key'=>'shard-'.$i];$offers[]=['store_id'=>$offer->store_id,'album_id'=>$i,'external_id'=>'shard-'.$i,'title'=>'Album '.$i,'format'=>'vinyl','condition'=>'new','currency'=>'CLP','price'=>10000,'availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/'.$i];}
+        for($i=100;$i<=1100;$i++){$albums[]=['id'=>$i,'artist'=>'Artist','title'=>'Album '.$i,'match_key'=>'shard-'.$i];$offers[]=['store_id'=>$offer->store_id,'album_id'=>$i,'external_id'=>'shard-'.$i,'title'=>'Album '.$i,'format'=>'vinyl','condition'=>'new','currency'=>'MXN','price'=>10000,'availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/'.$i];}
         foreach(array_chunk($albums,300) as $chunk)DB::table('albums')->insert($chunk);
         foreach(array_chunk($offers,300) as $chunk)DB::table('offers')->insert($chunk);
         Cache::flush();$index=simplexml_load_string($this->get('/sitemap.xml')->assertOk()->getContent());$this->assertCount(5,$index->sitemap);

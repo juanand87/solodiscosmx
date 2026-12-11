@@ -19,8 +19,8 @@ class MissingStockReviewTest extends TestCase {
         $this->assertNull($service->fromProductSchema($this->schema([$this->product('https://other.example/product/disc','OutOfStock')]),$url));
     }
     public function test_confirmed_missing_stock_records_once_and_does_not_refresh_price_or_publish(): void {
-        $store=Store::create(['name'=>'Store','url'=>'https://example.com','platform'=>'bsale','currency'=>'CLP']);
-        $offer=Offer::create(['store_id'=>$store->id,'external_id'=>'20','title'=>'Artist - Album','format'=>'cd','currency'=>'CLP','price'=>15000,'availability'=>'in_stock','url'=>'https://example.com/product/disc','checked_at'=>now()->subDays(2),'missing_since'=>now()->subDay()]);
+        $store=Store::create(['name'=>'Store','url'=>'https://example.com','platform'=>'bsale','currency'=>'MXN']);
+        $offer=Offer::create(['store_id'=>$store->id,'external_id'=>'20','title'=>'Artist - Album','format'=>'cd','currency'=>'MXN','price'=>15000,'availability'=>'in_stock','url'=>'https://example.com/product/disc','checked_at'=>now()->subDays(2),'missing_since'=>now()->subDay()]);
         $original=$offer->getRawOriginal('checked_at');$verifier=\Mockery::mock(StockAvailabilityVerifier::class);$verifier->shouldReceive('verify')->once()->andReturn('out_of_stock');$this->app->instance(StockAvailabilityVerifier::class,$verifier);
         $service=app(MissingStockReview::class);$this->assertSame(1,$service->review($store)['changed']);
         $offer->refresh();$this->assertSame('out_of_stock',$offer->availability);$this->assertEquals(15000,$offer->price);$this->assertSame($original,$offer->getRawOriginal('checked_at'));$this->assertNotNull($offer->missing_since);$this->assertFalse($offer->isPublished());
@@ -29,8 +29,8 @@ class MissingStockReviewTest extends TestCase {
         $filters=['store_id'=>$store->id,'from'=>now()->toDateString(),'to'=>now()->toDateString()];$this->assertSame(1,app(CatalogStatistics::class)->summary($filters)['counts']['out_of_stock']);
     }
     public function test_failed_lookup_never_infers_a_sale_and_checks_have_a_cooldown(): void {
-        $store=Store::create(['name'=>'Store','url'=>'https://example.com','platform'=>'bsale','currency'=>'CLP']);
-        $offer=Offer::create(['store_id'=>$store->id,'external_id'=>'20','title'=>'Artist - Album','format'=>'cd','currency'=>'CLP','price'=>15000,'availability'=>'in_stock','url'=>'https://example.com/product/disc','checked_at'=>now()->subDay(),'missing_since'=>now()]);
+        $store=Store::create(['name'=>'Store','url'=>'https://example.com','platform'=>'bsale','currency'=>'MXN']);
+        $offer=Offer::create(['store_id'=>$store->id,'external_id'=>'20','title'=>'Artist - Album','format'=>'cd','currency'=>'MXN','price'=>15000,'availability'=>'in_stock','url'=>'https://example.com/product/disc','checked_at'=>now()->subDay(),'missing_since'=>now()]);
         $verifier=\Mockery::mock(StockAvailabilityVerifier::class);$verifier->shouldReceive('verify')->once()->andThrow(new \RuntimeException('404'));$this->app->instance(StockAvailabilityVerifier::class,$verifier);
         $service=app(MissingStockReview::class);$this->assertSame(1,$service->review($store)['unconfirmed']);$this->assertSame(0,$service->review($store)['checked']);
         $this->assertSame('in_stock',$offer->fresh()->availability);$this->assertDatabaseCount('offer_events',0);

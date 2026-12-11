@@ -19,7 +19,7 @@ class BookExclusionTest extends TestCase {
     }
     public function test_audit_unpublishes_historical_book_without_downgrading_real_records(): void {
         $store=Store::create(['name'=>'Tienda','url'=>'https://example.com','platform'=>'shopify']);
-        $base=['store_id'=>$store->id,'url'=>'https://example.com/product','price'=>17900,'currency'=>'CLP','format'=>'cd','availability'=>'in_stock','checked_at'=>now()];
+        $base=['store_id'=>$store->id,'url'=>'https://example.com/product','price'=>17900,'currency'=>'MXN','format'=>'cd','availability'=>'in_stock','checked_at'=>now()];
         $book=Offer::create($base+['external_id'=>'book','title'=>'33 1/3 Parallel Lines - Kembrew McLeod','description'=>'En este volumen de la colección 33 1/3, Kembrew McLeod examina la historia.']);
         $disc=Offer::create($base+['external_id'=>'disc','title'=>'Iron Maiden - The Book Of Souls','description'=>'Incluye un booklet con las letras.']);
         $this->artisan('catalog:audit-products')->assertSuccessful();

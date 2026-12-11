@@ -8,13 +8,13 @@ use App\Services\{StoreRankings,PriceHistory};
 
 class RankingsTest extends TestCase {
     use RefreshDatabase;
-    private function store(string $name): Store {return Store::create(['name'=>$name,'url'=>'https://'.uniqid().'.example','platform'=>'woocommerce','currency'=>'CLP','active'=>true]);}
+    private function store(string $name): Store {return Store::create(['name'=>$name,'url'=>'https://'.uniqid().'.example','platform'=>'woocommerce','currency'=>'MXN','active'=>true]);}
     private function offer(Store $store,int $album,float $price=30000,array $extra=[]): Offer {
         $record=Album::firstOrCreate(['match_key'=>hash('sha256','album-'.$album)],['artist'=>'Artist','title'=>'Album '.$album]);
         return Offer::create($extra+['store_id'=>$store->id,'album_id'=>$record->id,'external_id'=>uniqid(),'title'=>'Artist - Album '.$album,
-            'format'=>'cd','condition'=>'new','currency'=>'CLP','price'=>$price,'availability'=>'in_stock','checked_at'=>now(),'url'=>'https://example.com/product']);
+            'format'=>'cd','condition'=>'new','currency'=>'MXN','price'=>$price,'availability'=>'in_stock','checked_at'=>now(),'url'=>'https://example.com/product']);
     }
-    private function rankings(array $filters=[]): array {return app(StoreRankings::class)->calculate($filters+['currency'=>'CLP']);}
+    private function rankings(array $filters=[]): array {return app(StoreRankings::class)->calculate($filters+['currency'=>'MXN']);}
     public function test_batches_preserve_cross_batch_minimum_prices_and_feed_count_and_order(): void {
         $a=$this->store('A');$b=$this->store('B');$deals=[];
         for($i=1;$i<=510;$i++){

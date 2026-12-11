@@ -47,7 +47,7 @@ class AdminController extends Controller {
         return response()->json(['html'=>view('admin-live',$data)->render(),'active_runs'=>$data['runs']->whereIn('status',['queued','running'])->count()])->header('Cache-Control','no-store, private');
     }
     public function form(?Store $store=null) {
-        $store??=new Store(['interval_hours'=>48,'active'=>true,'currency'=>'CLP','default_condition'=>'unknown']);
+        $store??=new Store(['interval_hours'=>48,'active'=>true,'currency'=>'MXN','default_condition'=>'unknown']);
         return view('store-form',['store'=>$store,'partnerAccess'=>$store->exists?app(\App\Services\StorePartnerAccess::class)->status($store):null,'visibilityNotices'=>$store->exists?\App\Models\StoreVisibilityNotice::where('store_id',$store->id)->latest('id')->limit(10)->get():collect(),'signatures'=>$store->exists?\App\Models\PartnerAgreementSignature::where('store_id',$store->id)->latest('id')->get():collect()]);
     }
     public function save(Request $r,StoreClient $client,?Store $store=null) {
@@ -65,7 +65,7 @@ class AdminController extends Controller {
             }
         };
         $data=$r->validate([...app(\App\Services\StoreSocialLinks::class)->rules(),'name'=>'required|string|max:150','url'=>['bail','required','url:http,https','max:255',$duplicateRule],'platform'=>['required',Rule::in(['shopify','woocommerce','bsale','cdmania','prestashop','jumpseller'])],
-            'currency'=>['required',Rule::in(['CLP','USD','EUR'])],'default_condition'=>['required',Rule::in(['unknown','new','used','category'])],
+            'currency'=>['required',Rule::in(in_array($r->input('platform'),['cdmania','prestashop'],true)?['MXN','USD','EUR','CLP']:['MXN','USD','EUR'])],'default_condition'=>['required',Rule::in(['unknown','new','used','category'])],
             'default_format'=>['sometimes','required',Rule::in(['unknown','cd','vinyl','category'])],
             'cd_format_categories'=>'nullable|string|max:5000','vinyl_format_categories'=>'nullable|string|max:5000',
             'category_format_fallback'=>['sometimes','required',Rule::in(['unknown','cd','vinyl'])],

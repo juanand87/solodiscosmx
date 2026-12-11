@@ -10,9 +10,9 @@
             if(!response.ok)return;
             const data=await response.json();if(!data.run)return;
             const write=(selector,value)=>{const element=document.querySelector(selector);if(element)element.textContent=value;};
-            write('[data-discogs-state]',({running:'En curso',paused:'Pausado',completed:'Completado',cancelled:'Finalizado'})[data.run.status]||data.run.status);write('[data-discogs-processed]',Number(data.run.processed).toLocaleString('es-CL'));write('[data-discogs-message]',data.run.message);
-            write('[data-discogs-requests]',Number(data.requests).toLocaleString('es-CL'));
-            if(data.run.heartbeat_at)write('[data-discogs-heartbeat]',new Date(data.run.heartbeat_at).toLocaleString('es-CL',{timeZone:'America/Santiago'}));
+            write('[data-discogs-state]',({running:'En curso',paused:'Pausado',completed:'Completado',cancelled:'Finalizado'})[data.run.status]||data.run.status);write('[data-discogs-processed]',Number(data.run.processed).toLocaleString('es-MX'));write('[data-discogs-message]',data.run.message);
+            write('[data-discogs-requests]',Number(data.requests).toLocaleString('es-MX'));
+            if(data.run.heartbeat_at)write('[data-discogs-heartbeat]',new Date(data.run.heartbeat_at).toLocaleString('es-MX',{timeZone:'America/Santiago'}));
             const progress=document.querySelector('[data-discogs-progress]');if(progress){progress.max=Math.max(1,data.run.total);progress.value=data.run.processed;}
         }catch{}finally{busy=false;}
     },10000);
@@ -40,7 +40,7 @@
     }
     function paint(data){
         run=data;panel.hidden=false;progress.max=Math.max(1,Number(data.total));progress.value=Number(data.processed);
-        count.textContent=`${Number(data.processed).toLocaleString('es-CL')} de ${Number(data.total).toLocaleString('es-CL')}`;
+        count.textContent=`${Number(data.processed).toLocaleString('es-MX')} de ${Number(data.total).toLocaleString('es-MX')}`;
         results.replaceChildren();
         for(const result of data.results||[]){
             const li=document.createElement('li'), link=document.createElement('a'), detail=document.createElement('small');

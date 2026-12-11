@@ -30,7 +30,7 @@ class TocadiscosTest extends TestCase {
         (new ScrapeStore($run->id))->handle($importer);
         $this->assertSame('queued',$run->fresh()->status);$this->assertSame(10,$run->fresh()->imported);$this->assertSame(2,$store->fresh()->next_page);
         $this->assertNull($store->fresh()->last_success_at);$this->assertSame(0,\Illuminate\Support\Facades\DB::table('offer_events')->whereIn('type',['possible_sale','out_of_stock'])->count());
-        Queue::assertPushed(ScrapeStore::class,fn($job)=>$job->delay===null);
+        Queue::assertPushed(ScrapeStore::class,fn($job)=>$job->runId===$run->id && $job->delay instanceof \DateTimeInterface && $job->delay->lessThanOrEqualTo(now()));
         (new ScrapeStore($run->id))->handle($importer);
         $this->assertSame('success',$run->fresh()->status);$this->assertSame(11,$run->fresh()->imported);$this->assertDatabaseCount('offers',11);
         $this->assertEquals(25900,Offer::first()->price);$this->assertSame('vinyl',Offer::first()->format);$this->assertSame('unknown',Offer::first()->condition);

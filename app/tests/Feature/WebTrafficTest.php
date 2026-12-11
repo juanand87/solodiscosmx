@@ -14,7 +14,7 @@ class WebTrafficTest extends TestCase
     private function product():Offer {
         $store=Store::create(['name'=>'Store','url'=>'https://shop.example','active'=>true,'platform'=>'shopify']);
         $album=Album::create(['artist'=>'Queen','title'=>'Jazz','match_key'=>'queen-jazz']);
-        return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>'1','title'=>'Queen Jazz','format'=>'cd','condition'=>'new','price'=>10000,'currency'=>'CLP','availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/disc']);
+        return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>'1','title'=>'Queen Jazz','format'=>'cd','condition'=>'new','price'=>10000,'currency'=>'MXN','availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/disc']);
     }
     public function test_first_public_page_counts_one_browser_daily_and_cookie_avoids_repeated_database_work():void {
         $this->travelTo(now('America/Santiago')->setDate(2026,12,2)->setTime(23,50));

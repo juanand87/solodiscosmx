@@ -29,7 +29,7 @@ class BillboardIdentityTest extends TestCase
         $n=app(ProductNormalizer::class);
         $album=Album::firstOrCreate(['match_key'=>$n->key($artist,$title)],['artist'=>$artist,'title'=>$title]);
         Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>$artist.' - '.$title,
-            'url'=>$url.'/product','format'=>'vinyl','currency'=>'CLP','availability'=>'in_stock','price'=>29990,'checked_at'=>now()]);
+            'url'=>$url.'/product','format'=>'vinyl','currency'=>'MXN','availability'=>'in_stock','price'=>29990,'checked_at'=>now()]);
         return $album;
     }
     public function test_duplicate_article_spellings_and_compound_surnames_have_one_identity(): void
@@ -128,7 +128,7 @@ class BillboardIdentityTest extends TestCase
     {
         $album=$this->reference('Pearl Jam','Ten');
         $store=Store::create(['name'=>'Billboard','url'=>'https://www.billboard.cl','platform'=>'bsale']);
-        $values=['store_id'=>$store->id,'title'=>'VINILO PEARL JAM TEN','url'=>$store->url.'/product/ten','format'=>'vinyl','currency'=>'CLP','availability'=>'out_of_stock','price'=>32900,'checked_at'=>now()->subDays(2)];
+        $values=['store_id'=>$store->id,'title'=>'VINILO PEARL JAM TEN','url'=>$store->url.'/product/ten','format'=>'vinyl','currency'=>'MXN','availability'=>'out_of_stock','price'=>32900,'checked_at'=>now()->subDays(2)];
         $pending=Offer::create($values+['external_id'=>'1']);
         $manual=Offer::create($values+['external_id'=>'2','reviewed'=>true]);
         $checked=$pending->checked_at;
@@ -146,7 +146,7 @@ class BillboardIdentityTest extends TestCase
         $title='VINILO UNKNOWN GROUP UNKNOWN ALBUM';
         $verified=['artist'=>'Unknown Group','album'=>'Unknown Album','evidence'=>'GTIN verificado','title_hash'=>hash('sha256',$title)];
         $offer=Offer::create(['store_id'=>$store->id,'external_id'=>'20','title'=>$title,'url'=>$store->url.'/product/album',
-            'format'=>'vinyl','currency'=>'CLP','availability'=>'in_stock','price'=>32900,'checked_at'=>now(),
+            'format'=>'vinyl','currency'=>'MXN','availability'=>'in_stock','price'=>32900,'checked_at'=>now(),
             'source_metadata'=>['verified_identity'=>$verified,'barcode'=>'098787069013']]);
         $item=['productId'=>10,'variantId'=>20,'title'=>$title,'link'=>'/product/album','finalPrice'=>32900,'stockControl'=>1,'totalStock'=>0];
         $client=\Mockery::mock(\App\Services\StoreClient::class);

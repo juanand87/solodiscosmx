@@ -12,7 +12,7 @@ class EngagementReports {
     }
     private function available(array $f){
         $q=DB::table('offers as o')->join('stores as s','s.id','=','o.store_id')->where('s.active',true)->whereNull('o.excluded_reason')->whereNull('o.missing_since')
-            ->whereNotNull('o.album_id')->where('o.availability','in_stock')->where('o.price','>',0)->where('o.currency','CLP')->whereIn('o.format',['cd','vinyl'])->whereIn('o.condition',['new','used'])
+            ->whereNotNull('o.album_id')->where('o.availability','in_stock')->where('o.price','>',0)->where('o.currency','MXN')->whereIn('o.format',['cd','vinyl'])->whereIn('o.condition',['new','used'])
             ->where('o.checked_at','>=',now()->subHours(72));
         if(!empty($f['format']))$q->where('o.format',$f['format']);return $q;
     }
@@ -46,7 +46,7 @@ class EngagementReports {
         if(!empty($f['store_id']))$scarce->whereExists(function($q)use($f){$q->selectRaw('1')->from('offers as mine')->where('mine.store_id',$f['store_id'])->whereColumn('mine.album_id','m.album_id')->whereColumn('mine.format','m.format')->whereColumn('mine.condition','m.condition');});
         $scarce=$scarce->orderBy('m.stores')->orderByDesc('views')->orderBy('m.album_id')->orderBy('m.format')->limit(15)->get();
         $out=DB::table('offers as o')->join('stores as s','s.id','=','o.store_id')->where('s.active',true)->whereNull('o.excluded_reason')->whereNull('o.missing_since')
-            ->whereNotNull('o.album_id')->where('o.availability','out_of_stock')->where('o.currency','CLP')->whereIn('o.condition',['new','used'])->whereIn('o.format',['cd','vinyl'])->where('o.checked_at','>=',now()->subHours(72));
+            ->whereNotNull('o.album_id')->where('o.availability','out_of_stock')->where('o.currency','MXN')->whereIn('o.condition',['new','used'])->whereIn('o.format',['cd','vinyl'])->where('o.checked_at','>=',now()->subHours(72));
         if(!empty($f['store_id']))$out->where('o.store_id',$f['store_id']);if(!empty($f['format']))$out->where('o.format',$f['format']);
         $out->whereIn('o.album_id',$demandAlbums);
         $out->leftJoinSub($this->available($f)->whereIn('o.album_id',$demandAlbums)->select('o.store_id','o.album_id','o.format','o.condition')->distinct(),'own_available',

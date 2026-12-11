@@ -29,12 +29,12 @@ class CoverRecognitionTest extends TestCase {
         $this->assertNotSame($c->artistKey('LP'),$c->artistKey('Dream Theater'));
     }
     public function test_new_aliases_produce_review_proposals_without_merging_or_crossing_formats(): void {
-        $store=Store::create(['name'=>'Tienda','url'=>'https://example.test','platform'=>'woocommerce','currency'=>'CLP']);
+        $store=Store::create(['name'=>'Tienda','url'=>'https://example.test','platform'=>'woocommerce','currency'=>'MXN']);
         $client=\Mockery::mock(StoreClient::class);$offers=[];
         foreach([['Dream Theater','Awake','cd'],['Dream Theater','Awake [1994] Ed. EUR','cd'],['Dream Theater','Awake','vinyl'],['Vinilo Dream Theater','AWAKE (LTD. EDITION)','vinyl']] as $i=>[$artist,$title,$format]) {
             $album=Album::firstOrCreate(['match_key'=>app(ProductNormalizer::class)->key($artist,$title)],['artist'=>$artist,'title'=>$title]);
             $image='https://cdn.example/'.$i.'.png';$client->shouldReceive('imageBytes')->with($image)->once()->andReturn($this->coverBytes());
-            $offers[]=Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>(string)$i,'title'=>$title,'format'=>$format,'condition'=>'new','availability'=>'in_stock','price'=>19990,'currency'=>'CLP','checked_at'=>now(),'url'=>'https://example.test/'.$i,'image'=>$image]);
+            $offers[]=Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>(string)$i,'title'=>$title,'format'=>$format,'condition'=>'new','availability'=>'in_stock','price'=>19990,'currency'=>'MXN','checked_at'=>now(),'url'=>'https://example.test/'.$i,'image'=>$image]);
         }
         $this->app->instance(StoreClient::class,$client);$before=array_map(fn($o)=>$o->album_id,$offers);
         $scan=CoverScan::create(['image_limit'=>25]);app(CoverScanner::class)->run($scan);

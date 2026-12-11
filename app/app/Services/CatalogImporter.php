@@ -8,11 +8,13 @@ class CatalogImporter {
     private int $invalidPrices=0;
     private array $knownExternalIds=[];
     private int $ignoredUnavailable=0;
+    private int $pendingIdentities=0;
     public function __construct(private StoreClient $client, private ProductNormalizer $normalizer, private BillboardIdentityResolver $billboard,private PuntoMusicalReview $punto,private AlToqueReview $altoque,private NeedleIdentityResolver $needle) {}
     public function run(ScrapeRun $run): void {
         $this->discogsNewIds=[];
         $state=$run->continuation_state??[];
         $this->invalidPrices=(int)($state['invalid_prices']??0);
+        $this->pendingIdentities=(int)($state['pending_identities']??0);
         $store=$run->store;
         $this->knownExternalIds=array_fill_keys($store->offers()->pluck('external_id')->all(),true);$this->ignoredUnavailable=(int)($state['ignored_unavailable']??0);
         if (!$store->active) { $run->update(['status'=>'cancelled','message'=>'Tienda pausada.','finished_at'=>now()]); return; }
@@ -205,7 +207,7 @@ class CatalogImporter {
                 $store->update(['next_page'=>$page+1]);
                 if($store->platform==='woocommerce'&&!empty($wooSettings['pages_per_batch'])&&($page-$firstPage+1>=(int)$wooSettings['pages_per_batch']
                     || (!empty($wooSettings['batch_seconds'])&&microtime(true)-$batchStarted>=(int)$wooSettings['batch_seconds']))){
-                    $run->update(['continuation_state'=>['skipped'=>$skipped,'invalid_prices'=>$this->invalidPrices,'ignored_unavailable'=>$this->ignoredUnavailable],'status'=>'queued','message'=>'Avance guardado hasta la página '.$page.'. El siguiente lote continuará automáticamente.','heartbeat_at'=>now()]);
+                    $run->update(['continuation_state'=>['skipped'=>$skipped,'invalid_prices'=>$this->invalidPrices,'ignored_unavailable'=>$this->ignoredUnavailable,'pending_identities'=>$this->pendingIdentities],'status'=>'queued','message'=>'Avance guardado hasta la página '.$page.'. El siguiente lote continuará automáticamente.','heartbeat_at'=>now()]);
                     return;
                 }
                 $pauseMs=(int)($wooSettings['page_pause_ms']??2000);
@@ -234,14 +236,17 @@ class CatalogImporter {
             if ($invalidBsale) $message.=" Se omitieron $invalidBsale registros Bsale sin identificador, título o enlace válido.";
             if ($this->invalidPrices) $message.=" Se dejaron {$this->invalidPrices} publicaciones sin precio válido y despublicadas para revisión.";
             if ($this->ignoredUnavailable) $message.=' Se omitieron '.$this->ignoredUnavailable.' productos sin stock confirmado que nunca se habían registrado en SoloDiscos.';
+            if ($this->pendingIdentities) $message.=' Quedaron '.$this->pendingIdentities.' productos de 99 Records sin artista verificable; no se publican hasta identificarlo.';
             DB::transaction(function()use($store,$run,$started,$skipped,$invalidBsale,$seen,$message,$previousImported){
                 if(!$skipped && !$invalidBsale)app(StockQuantities::class)->missingSales($store,$started);
-                $run->update(['status'=>($skipped || $invalidBsale || $this->invalidPrices)?'warning':'success','imported'=>$previousImported+count($seen),'message'=>$message,'finished_at'=>now()]);
+                $run->update(['status'=>($skipped || $invalidBsale || $this->invalidPrices || $this->pendingIdentities)?'warning':'success','imported'=>$previousImported+count($seen),'message'=>$message,'finished_at'=>now()]);
                 $store->update(['last_success_at'=>now(),'next_page'=>1,'cycle_started_at'=>null,'bsale_collection'=>0,'shopify_collection'=>0]);
             });
         } catch (\Throwable $e) {
             if($this->discogsNewIds){$ids=$this->discogsNewIds;$this->discogsNewIds=[];try{app(DiscogsArtistRuns::class)->enqueue($ids);}catch(\Throwable $queueError){report($queueError);}}
-            $run->update(['status'=>'failed','imported'=>$previousImported+count($seen),'message'=>mb_substr($e->getMessage(),0,2000),'finished_at'=>now()]);
+            $message=$e->getMessage();
+            if(NinetyNineRecords::handles($store->url) && preg_match('/\b403\b/',$message))$message='99 Records bloqueó el acceso automático (HTTP 403). Se requiere habilitar el acceso del servidor o acordar un feed de catálogo con la tienda. Se conservan las publicaciones existentes.';
+            $run->update(['status'=>'failed','imported'=>$previousImported+count($seen),'message'=>mb_substr($message,0,2000),'finished_at'=>now()]);
         }
     }
     private function save(Store $store,string $external,string $title,string $metadata,string $description,string $url,?string $image,mixed $price,string $stock,string $currency,array $source=[]): int {
@@ -255,6 +260,13 @@ class CatalogImporter {
         $price=$validPrice?round((float)$price,2):null;
         $title=html_entity_decode($title,ENT_QUOTES|ENT_HTML5,'UTF-8');
         $source['identifiers']=app(ProductIdentifiers::class)->extract($source,$description);
+        if($store->platform==='woocommerce' && NinetyNineRecords::handles($store->url)) {
+            if(strtoupper($currency)!=='MXN')throw new RuntimeException('99 Records informó una moneda distinta de MXN. Se conserva la moneda de origen y se detiene la importación para revisión.');
+            if(!Offer::where('store_id',$store->id)->where('external_id',$external)->where('reviewed',true)->exists()){
+                $source=app(NinetyNineRecords::class)->enrich($title,$source,$description,$url);
+                if($source['identity_pending']??false)$this->pendingIdentities++;
+            }
+        }
         $isNeedle=in_array(parse_url($store->url,PHP_URL_HOST),['needle.cl','www.needle.cl']);
         if($isNeedle)$source=$this->needle->enrich($title,$source,$description);
         if (parse_url($store->url,PHP_URL_HOST)==='puntomusical.cl') $source=$this->punto->enrich($title,$source,$description);

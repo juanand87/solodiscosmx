@@ -1,5 +1,6 @@
 import { test } from 'node:test';import assert from 'node:assert/strict';
-import { cheapestWithTies,safeExternal,validSaved } from '../src/domain.js';
+import { cheapestWithTies,safeExternal,validSaved,money } from '../src/domain.js';
+test('formats Mexican pesos including centavos',()=>{assert.equal(money(1175.5),'$1,175.50');assert.equal(money(800),'$800.00');});
 test('compares distinct stores using their lowest price and includes third place ties',()=>{
   const offers=[{store:'A',price:12000},{store:'A',price:10000},{store:'B',price:11000},{store:'C',price:15000},{store:'D',price:15000},{store:'E',price:16000}];
   assert.deepEqual(cheapestWithTies(offers).map(o=>[o.store,o.price]),[['A',10000],['B',11000],['C',15000],['D',15000]]);

@@ -10,13 +10,13 @@ class SeoProductAndFreshnessTest extends TestCase {
     private function offer(array $extra=[],?Album $album=null,?Store $store=null):Offer {
         $store??=Store::create(['name'=>'Shop','url'=>'https://'.uniqid().'.example','platform'=>'woocommerce','active'=>true]);
         $album??=Album::create(['artist'=>'Queen','title'=>'Greatest Hits','match_key'=>uniqid()]);
-        return Offer::create($extra+['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>'Greatest Hits CD','format'=>'cd','condition'=>'new','price'=>10000,'currency'=>'CLP','availability'=>'in_stock','checked_at'=>now(),'url'=>$store->url.'/disc','image'=>$store->url.'/cover.jpg']);
+        return Offer::create($extra+['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>'Greatest Hits CD','format'=>'cd','condition'=>'new','price'=>10000,'currency'=>'MXN','availability'=>'in_stock','checked_at'=>now(),'url'=>$store->url.'/disc','image'=>$store->url.'/cover.jpg']);
     }
     private function graph($response):array {$dom=new \DOMDocument();@$dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());return json_decode((new \DOMXPath($dom))->evaluate('string(//script[@type="application/ld+json"])'),true,512,JSON_THROW_ON_ERROR)['@graph'];}
     public function test_single_public_offer_has_real_price_seller_and_validated_identifier_without_fake_reviews():void {
         $offer=$this->offer(['source_metadata'=>['barcode'=>'075596065412','sku'=>'INTERNAL-001']]);
         $graph=$this->graph($this->get(AlbumUrl::route([$offer->album,'cd']))->assertOk());$product=collect($graph)->firstWhere('@type','Product');
-        $this->assertSame('00075596065412',$product['gtin14']);$this->assertSame(10000,$product['offers']['price']);$this->assertSame('CLP',$product['offers']['priceCurrency']);$this->assertSame($offer->url,$product['offers']['url']);$this->assertSame('Shop',$product['offers']['seller']['name']);
+        $this->assertSame('00075596065412',$product['gtin14']);$this->assertSame(10000,$product['offers']['price']);$this->assertSame('MXN',$product['offers']['priceCurrency']);$this->assertSame($offer->url,$product['offers']['url']);$this->assertSame('Shop',$product['offers']['seller']['name']);
         $this->assertArrayNotHasKey('aggregateRating',$product);$this->assertArrayNotHasKey('sku',$product);$this->assertSame('Queen',$graph[0]['byArtist']['name']);
         $offer->update(['availability'=>'out_of_stock']);$this->assertNull(collect($this->graph($this->get(AlbumUrl::route([$offer->album,'cd']))->assertOk()))->firstWhere('@type','Product'));
     }
@@ -26,7 +26,7 @@ class SeoProductAndFreshnessTest extends TestCase {
         $this->offer(['price'=>17000,'source_metadata'=>['barcode'=>'075596065412']],$first->album,$second->store);
         $graph=$this->graph($this->get(AlbumUrl::route([$first->album,'cd']))->assertOk());$product=collect($graph)->firstWhere('@type','Product');
         $this->assertSame('AggregateOffer',$product['offers']['@type']);$this->assertSame(2,$product['offers']['offerCount']);$this->assertSame(10000,$product['offers']['lowPrice']);$this->assertSame(15000,$product['offers']['highPrice']);
-        $this->get(AlbumUrl::route([$first->album,'cd']))->assertOk()->assertSee('compara 2 tiendas')->assertSee('hasta $15.000')->assertDontSee('hasta $17.000');
+        $this->get(AlbumUrl::route([$first->album,'cd']))->assertOk()->assertSee('compara 2 tiendas')->assertSee('hasta $15,000.00')->assertDontSee('hasta $17,000.00');
         $second->update(['condition'=>'used']);$this->assertNull(collect($this->graph($this->get(AlbumUrl::route([$first->album,'cd']))->assertOk()))->firstWhere('@type','Product'));
         $second->update(['condition'=>'new','source_metadata'=>['sku'=>'075596065412']]);$this->assertNull(collect($this->graph($this->get(AlbumUrl::route([$first->album,'cd']))->assertOk()))->firstWhere('@type','Product'));
         $second->update(['source_metadata'=>['barcode'=>'4006381333931']]);$this->assertNull(collect($this->graph($this->get(AlbumUrl::route([$first->album,'cd']))->assertOk()))->firstWhere('@type','Product'));

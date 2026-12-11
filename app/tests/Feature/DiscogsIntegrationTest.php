@@ -206,9 +206,9 @@ class DiscogsIntegrationTest extends TestCase {
     }
     public function test_new_store_products_are_enqueued_once_without_discogs_calls_during_import():void {
         $this->settings();
-        $store=Store::create(['name'=>'New import','url'=>'https://example.com','platform'=>'shopify','currency'=>'CLP','active'=>true]);
+        $store=Store::create(['name'=>'New import','url'=>'https://example.com','platform'=>'shopify','currency'=>'MXN','active'=>true]);
         $product=['title'=>'Pink Floyd - The Wall','handle'=>'the-wall','tags'=>['Vinilos','Nuevos'],'body_html'=>'','variants'=>[['id'=>10,'title'=>'Default Title','price'=>'39990','available'=>true]]];
-        $this->mock(\App\Services\StoreClient::class,function($mock)use($product){$mock->shouldReceive('get')->withArgs(fn($base,$path,...$rest)=>$path==='/cart.js')->andReturn(['currency'=>'CLP']);$mock->shouldReceive('get')->withArgs(fn($base,$path,...$rest)=>$path==='/products.json')->andReturn(['products'=>[$product]]);});
+        $this->mock(\App\Services\StoreClient::class,function($mock)use($product){$mock->shouldReceive('get')->withArgs(fn($base,$path,...$rest)=>$path==='/cart.js')->andReturn(['currency'=>'MXN']);$mock->shouldReceive('get')->withArgs(fn($base,$path,...$rest)=>$path==='/products.json')->andReturn(['products'=>[$product]]);});
         app(\App\Services\CatalogImporter::class)->run(\App\Models\ScrapeRun::create(['store_id'=>$store->id]));
         $incoming=DiscogsRun::where('mode','incoming')->firstOrFail();$this->assertSame(1,$incoming->total);$this->assertSame(0,$incoming->processed);
         app(\App\Services\CatalogImporter::class)->run(\App\Models\ScrapeRun::create(['store_id'=>$store->id]));
@@ -537,7 +537,7 @@ class DiscogsIntegrationTest extends TestCase {
     private function offer(array $extra=[],?Store $store=null):Offer {
         $store??=Store::create(['name'=>'Shop '.Store::count(),'url'=>'https://shop'.Store::count().'.example','platform'=>'woocommerce','active'=>true]);
         $album=Album::firstOrCreate(['match_key'=>'dirty-pink'],['artist'=>'Vinilo Pink Floyd','title'=>'The Wall']);
-        return Offer::create($extra+['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>'Vinilo Pink Floyd - The Wall','format'=>'vinyl','condition'=>'new','currency'=>'CLP','price'=>30000,'availability'=>'in_stock','checked_at'=>now(),'description'=>'','url'=>$store->url.'/disc','source_metadata'=>['barcode'=>'0696998021211']]);
+        return Offer::create($extra+['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>'Vinilo Pink Floyd - The Wall','format'=>'vinyl','condition'=>'new','currency'=>'MXN','price'=>30000,'availability'=>'in_stock','checked_at'=>now(),'description'=>'','url'=>$store->url.'/disc','source_metadata'=>['barcode'=>'0696998021211']]);
     }
     private function release(array $extra=[]):array {
         return array_replace(['id'=>101,'title'=>'The Wall','master_id'=>202,'artists'=>[['id'=>45,'name'=>'Pink Floyd']],'formats'=>[['name'=>'Vinyl','qty'=>'2','descriptions'=>['LP','Album']]],'year'=>2016,'country'=>'Chile','labels'=>[['id'=>30,'name'=>'Harvest','catno'=>'SHDW 411']],'identifiers'=>[['type'=>'Barcode','value'=>'0696998021211']],'genres'=>['Rock'],'styles'=>['Progressive Rock']],$extra);

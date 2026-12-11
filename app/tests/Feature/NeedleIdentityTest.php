@@ -9,9 +9,9 @@ use App\Services\{NeedleIdentityResolver,ProductNormalizer,CatalogImporter,Store
 class NeedleIdentityTest extends TestCase {
     use RefreshDatabase;
     private function reference(string $artist,string $title,string $format='cd'): Album {
-        $store=Store::firstOrCreate(['url'=>'https://other.example'],['name'=>'Other','platform'=>'shopify','currency'=>'CLP']);
+        $store=Store::firstOrCreate(['url'=>'https://other.example'],['name'=>'Other','platform'=>'shopify','currency'=>'MXN']);
         $album=Album::firstOrCreate(['match_key'=>app(ProductNormalizer::class)->key($artist,$title)],['artist'=>$artist,'title'=>$title]);
-        Offer::create(['store_id'=>$store->id,'external_id'=>uniqid(),'album_id'=>$album->id,'title'=>$artist.' – '.$title,'format'=>$format,'condition'=>'new','price'=>10000,'availability'=>'in_stock','checked_at'=>now(),'currency'=>'CLP','url'=>'https://other.example/product']);
+        Offer::create(['store_id'=>$store->id,'external_id'=>uniqid(),'album_id'=>$album->id,'title'=>$artist.' – '.$title,'format'=>$format,'condition'=>'new','price'=>10000,'availability'=>'in_stock','checked_at'=>now(),'currency'=>'MXN','url'=>'https://other.example/product']);
         return $album;
     }
     public function test_vendor_resolves_album_only_reverse_and_multiple_delimiters_and_reuses_reference(): void {
@@ -41,9 +41,9 @@ class NeedleIdentityTest extends TestCase {
         }
     }
     public function test_import_reuses_canonical_album_preserves_manual_album_and_other_stores_keep_normal_order(): void {
-        $album=$this->reference('Coldplay','Everyday Life');$needle=Store::create(['name'=>'Needle','url'=>'https://needle.cl','platform'=>'shopify','currency'=>'CLP','default_condition'=>'new','logo_checked_at'=>now()]);
+        $album=$this->reference('Coldplay','Everyday Life');$needle=Store::create(['name'=>'Needle','url'=>'https://needle.cl','platform'=>'shopify','currency'=>'MXN','default_condition'=>'new','logo_checked_at'=>now()]);
         $manual=Album::create(['match_key'=>str_repeat('b',64),'artist'=>'Manual','title'=>'Protected']);
-        $offer=Offer::create(['store_id'=>$needle->id,'external_id'=>'2','album_id'=>$manual->id,'reviewed'=>true,'title'=>'Old','format'=>'cd','condition'=>'new','currency'=>'CLP','url'=>'https://needle.cl/product']);
+        $offer=Offer::create(['store_id'=>$needle->id,'external_id'=>'2','album_id'=>$manual->id,'reviewed'=>true,'title'=>'Old','format'=>'cd','condition'=>'new','currency'=>'MXN','url'=>'https://needle.cl/product']);
         $client=\Mockery::mock(StoreClient::class);$client->shouldReceive('get')->andReturn(['products'=>[
             ['title'=>'Everyday Life (CD) - Coldplay','vendor'=>'Coldplay','product_type'=>'CD','handle'=>'everyday','variants'=>[['id'=>1,'title'=>'Default Title','price'=>'10000','available'=>true],['id'=>2,'title'=>'Default Title','price'=>'12000','available'=>true]]]
         ]]);$this->app->instance(StoreClient::class,$client);

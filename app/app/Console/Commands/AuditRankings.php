@@ -28,7 +28,7 @@ class AuditRankings extends Command {
             $report=DB::transaction(function()use($clock,$service){
                 $stores=DB::table('stores')->orderBy('id')->get(['id','name','active']);$active=$stores->where('active',true)->keyBy('id');
                 $cases=[];$default=null;
-                foreach(['CLP','USD','EUR'] as $currency)foreach(['','cd','vinyl'] as $format)foreach(['','new','used'] as $condition){
+                foreach(['MXN','USD','EUR'] as $currency)foreach(['','cd','vinyl'] as $format)foreach(['','new','used'] as $condition){
                     $filters=compact('currency','format','condition');$context=json_encode($filters);$actual=$service->calculate($filters);
                     [$where,$bindings]=$this->criteria($filters,$clock->copy()->subHours(72)->format('Y-m-d H:i:s'));
                     $publications=(int)DB::selectOne('SELECT COUNT(*) AS n FROM offers o JOIN stores s ON s.id=o.store_id JOIN albums a ON a.id=o.album_id WHERE '.$where,$bindings)->n;
@@ -99,7 +99,7 @@ class AuditRankings extends Command {
                     $cases[]=['filters'=>$filters,'publications'=>$publications,'classified_new'=>count(array_filter($cheap['new'],fn($v)=>$v['eligible'])),
                         'classified_used'=>count(array_filter($cheap['used'],fn($v)=>$v['eligible'])),'classified_discounts'=>count(array_filter($discount,fn($v)=>$v['eligible']))];
                     $this->renderedPositions($actual,$filters,$context);
-                    if($currency==='CLP' && !$format && !$condition)$default=$this->compact($actual);
+                    if($currency==='MXN' && !$format && !$condition)$default=$this->compact($actual);
                     $this->line('Filtros comprobados: '.count($cases).'/27');
                 }
                 $coverage=DB::select("SELECT s.id,s.name,s.active,COUNT(o.id) AS imported,

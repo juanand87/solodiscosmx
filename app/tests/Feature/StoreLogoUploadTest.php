@@ -12,7 +12,7 @@ class StoreLogoUploadTest extends TestCase {
         parent::setUp();Storage::fake('local');config(['app.url'=>'https://www.solodiscos.cl']);
         $client=\Mockery::mock(StoreClient::class);$client->shouldReceive('validateUrl')->andReturn(['93.184.215.14']);$this->app->instance(StoreClient::class,$client);
     }
-    private function data(array $extra=[]):array {return $extra+['name'=>'Mi tienda','url'=>'https://shop.example','platform'=>'woocommerce','currency'=>'CLP','default_condition'=>'unknown','interval_hours'=>48,'active'=>1];}
+    private function data(array $extra=[]):array {return $extra+['name'=>'Mi tienda','url'=>'https://shop.example','platform'=>'woocommerce','currency'=>'MXN','default_condition'=>'unknown','interval_hours'=>48,'active'=>1];}
     private function png():UploadedFile {
         $image=imagecreatetruecolor(1200,300);imagealphablending($image,false);imagesavealpha($image,true);imagefill($image,0,0,imagecolorallocatealpha($image,255,255,255,127));
         imagefilledrectangle($image,20,20,300,200,imagecolorallocatealpha($image,20,80,40,0));

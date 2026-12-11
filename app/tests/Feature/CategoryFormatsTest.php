@@ -13,7 +13,7 @@ class CategoryFormatsTest extends TestCase
 
     private function store(): Store
     {
-        return Store::create(['name'=>'Tienda', 'url'=>'https://example.com', 'platform'=>'woocommerce', 'currency'=>'CLP', 'default_condition'=>'unknown', 'default_format'=>'category', 'cd_format_categories'=>'Audioteca compacta', 'vinyl_format_categories'=>'Edición analógica', 'category_format_fallback'=>'unknown', 'active'=>true, 'logo_checked_at'=>now()]);
+        return Store::create(['name'=>'Tienda', 'url'=>'https://example.com', 'platform'=>'woocommerce', 'currency'=>'MXN', 'default_condition'=>'unknown', 'default_format'=>'category', 'cd_format_categories'=>'Audioteca compacta', 'vinyl_format_categories'=>'Edición analógica', 'category_format_fallback'=>'unknown', 'active'=>true, 'logo_checked_at'=>now()]);
     }
 
     private function parse(Store $store, array $source, string $title='Artist - Album'): array
@@ -80,7 +80,7 @@ class CategoryFormatsTest extends TestCase
     public function test_saving_existing_settings_applies_the_fallback_without_categories_but_keeps_manual_corrections(): void
     {
         $store=$this->store();$store->update(['category_format_fallback'=>'vinyl']);
-        $data=['store_id'=>$store->id,'title'=>'Artist - Album','format'=>'unknown','condition'=>'new','price'=>800,'currency'=>'CLP','availability'=>'in_stock','url'=>$store->url.'/product','checked_at'=>now()];
+        $data=['store_id'=>$store->id,'title'=>'Artist - Album','format'=>'unknown','condition'=>'new','price'=>800,'currency'=>'MXN','availability'=>'in_stock','url'=>$store->url.'/product','checked_at'=>now()];
         $offer=Offer::create($data+['external_id'=>'1']);
         $manual=Offer::create(['external_id'=>'2','reviewed'=>true]+$data);
         app(StoreConditions::class)->configure($store,[]);
@@ -94,7 +94,7 @@ class CategoryFormatsTest extends TestCase
     public function test_rule_changes_reclassify_existing_offers_without_changing_condition_price_stock_or_manual_corrections(): void
     {
         $store=$this->store();$store->update(['default_format'=>'unknown']);
-        $data=['store_id'=>$store->id,'title'=>'Artist - Album','format'=>'unknown','condition'=>'used','price'=>800,'currency'=>'CLP','availability'=>'in_stock','url'=>$store->url.'/product','source_metadata'=>['categories'=>['Edición analógica']],'checked_at'=>now()];
+        $data=['store_id'=>$store->id,'title'=>'Artist - Album','format'=>'unknown','condition'=>'used','price'=>800,'currency'=>'MXN','availability'=>'in_stock','url'=>$store->url.'/product','source_metadata'=>['categories'=>['Edición analógica']],'checked_at'=>now()];
         $offer=Offer::create($data+['external_id'=>'1']);
         $manual=Offer::create(['external_id'=>'2','reviewed'=>true]+$data);
         $before=$offer->getAttributes();
@@ -114,7 +114,7 @@ class CategoryFormatsTest extends TestCase
         $store=$this->store();$this->actingAs(User::factory()->create());
         $this->get(route('stores.edit',$store))->assertOk()->assertSee('Categorías de CDs')->assertSee('Categorías de vinilos')->assertSee('Identificar formato por categoría');
         $client=\Mockery::mock(StoreClient::class);$client->shouldReceive('validateUrl')->andReturn(['93.184.215.14']);$this->app->instance(StoreClient::class,$client);
-        $data=['name'=>$store->name,'url'=>$store->url,'platform'=>'woocommerce','currency'=>'CLP','default_condition'=>'unknown','default_format'=>'category','cd_format_categories'=>'Audioteca compacta','vinyl_format_categories'=>'Edición analógica','category_format_fallback'=>'cd','interval_hours'=>48,'active'=>1];
+        $data=['name'=>$store->name,'url'=>$store->url,'platform'=>'woocommerce','currency'=>'MXN','default_condition'=>'unknown','default_format'=>'category','cd_format_categories'=>'Audioteca compacta','vinyl_format_categories'=>'Edición analógica','category_format_fallback'=>'cd','interval_hours'=>48,'active'=>1];
         $this->put(route('stores.update',$store),$data)->assertRedirect(route('admin'))->assertSessionHasNoErrors();
         $this->assertSame('cd',$store->fresh()->category_format_fallback);
         $this->assertSame('Edición analógica',$store->fresh()->vinyl_format_categories);

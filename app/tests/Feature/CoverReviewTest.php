@@ -14,9 +14,9 @@ class CoverReviewTest extends TestCase {
     protected function setUp(): void {parent::setUp();$this->thumbs=sys_get_temp_dir().'/solodiscos-phash-'.bin2hex(random_bytes(6));config(['covers.thumbnail_directory'=>$this->thumbs]);}
     protected function tearDown(): void {foreach(glob($this->thumbs.'/*.jpg')?:[] as $file)unlink($file);if(is_dir($this->thumbs))rmdir($this->thumbs);parent::tearDown();}
     private function offer(string $title='25 CAN',string $format='cd',string $artist='Adele',array $extra=[]): Offer {
-        $store=Store::firstOrCreate(['url'=>'https://store.example'],['name'=>'Tienda','platform'=>'woocommerce','currency'=>'CLP']);
+        $store=Store::firstOrCreate(['url'=>'https://store.example'],['name'=>'Tienda','platform'=>'woocommerce','currency'=>'MXN']);
         $n=app(ProductNormalizer::class);$album=Album::firstOrCreate(['match_key'=>$n->key($artist,$title)],['artist'=>$artist,'title'=>$title]);
-        $id=uniqid();return Offer::create($extra+['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>$id,'title'=>$artist.' - '.$title,'format'=>$format,'condition'=>'new','availability'=>'in_stock','checked_at'=>now(),'price'=>19990,'currency'=>'CLP','url'=>$store->url.'/product/'.$id,'image'=>'https://cdn.example/'.$id.'.png']);
+        $id=uniqid();return Offer::create($extra+['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>$id,'title'=>$artist.' - '.$title,'format'=>$format,'condition'=>'new','availability'=>'in_stock','checked_at'=>now(),'price'=>19990,'currency'=>'MXN','url'=>$store->url.'/product/'.$id,'image'=>'https://cdn.example/'.$id.'.png']);
     }
     private function scanner(array $urls): CoverScan {
         $client=\Mockery::mock(StoreClient::class);foreach($urls as $url)$client->shouldReceive('imageBytes')->with($url)->once()->andReturn($this->coverBytes());

@@ -7,9 +7,9 @@ use App\Models\{Album,Offer,Store,StoreAccount,User,OutboundClick};
 class ClickDetailsTest extends TestCase {
     use RefreshDatabase;
     private function offer(string $host='shop.example'): Offer {
-        $store=Store::create(['name'=>$host,'url'=>'https://'.$host,'platform'=>'shopify','currency'=>'CLP','active'=>true]);
+        $store=Store::create(['name'=>$host,'url'=>'https://'.$host,'platform'=>'shopify','currency'=>'MXN','active'=>true]);
         $album=Album::create(['artist'=>'Artist','title'=>'Album '.$host,'match_key'=>$host]);
-        return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'title'=>'Disc '.$host,'external_id'=>'1','url'=>$store->url.'/disc','price'=>10000,'currency'=>'CLP','format'=>'cd','condition'=>'new','availability'=>'in_stock','checked_at'=>now()]);
+        return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'title'=>'Disc '.$host,'external_id'=>'1','url'=>$store->url.'/disc','price'=>10000,'currency'=>'MXN','format'=>'cd','condition'=>'new','availability'=>'in_stock','checked_at'=>now()]);
     }
     public function test_click_records_encrypted_ip_sanitized_source_and_device_with_existing_deduplication(): void {
         $offer=$this->offer();$this->withHeader('User-Agent','Mozilla/5.0 (Windows NT 10.0) Chrome/130.0');

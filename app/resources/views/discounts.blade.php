@@ -15,15 +15,15 @@
         <h2><a href="{{ \App\Services\AlbumUrl::route([$product->album_id,$product->format]) }}">{{ $product->album_title }}</a></h2>
         <p class="discount-format">{{ $product->format==='cd'?'CD':'Vinilo' }} · {{ ['new'=>'Nuevo','used'=>'Usado'][$product->condition]??'Condición sin especificar' }}</p>
         <div class="discount-seller">@if($product->logo_url)<img src="{{ $product->logo_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">@endif<strong><span class="sr-only">Vendido por: </span>{{ $product->store_name }}</strong></div>
-        <div class="discount-price-line"><strong aria-label="Precio actual ${{ number_format($product->price,0,',','.') }}">${{ number_format($product->price,0,',','.') }}</strong><s title="Primer precio registrado el {{ Carbon\Carbon::parse($product->initial_at)->format('d/m/Y H:i') }}"><span class="sr-only">Primer precio registrado: </span>${{ number_format($product->initial_price,0,',','.') }}</s></div>
+        <div class="discount-price-line"><strong aria-label="Precio actual ${{ number_format($product->price,2,'.',',') }}">${{ number_format($product->price,2,'.',',') }}</strong><s title="Primer precio registrado el {{ Carbon\Carbon::parse($product->initial_at)->format('d/m/Y H:i') }}"><span class="sr-only">Primer precio registrado: </span>${{ number_format($product->initial_price,2,'.',',') }}</s></div>
         <small class="discount-shipping">+ envío</small>
     </div>
     <div class="discount-card-footer">
-        <span class="discount-reduction" title="Bajada respecto al primer precio registrado"><span class="discount-trend" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="m4 7 8 9 5-5 11 14m-9 0h9v-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>−{{ number_format($product->drop_percent,1,',','.') }}%</span>
+        <span class="discount-reduction" title="Bajada respecto al primer precio registrado"><span class="discount-trend" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="m4 7 8 9 5-5 11 14m-9 0h9v-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>−{{ number_format($product->drop_percent,1,'.',',') }}%</span>
         <a class="button discount-offer-button" href="{{ route('offers.visit',$product->id) }}" target="_blank" rel="noopener noreferrer">Ver oferta en tienda <span aria-hidden="true">↗</span></a>
     </div>
     <details class="discount-history"><summary>Ver gráfico e historial de precios</summary>
-        <p>Ha bajado ${{ number_format($product->initial_price-$product->price,0,',','.') }} desde el primer precio registrado el {{ Carbon\Carbon::parse($product->initial_at)->format('d/m/Y H:i') }}.</p>
+        <p>Ha bajado ${{ number_format($product->initial_price-$product->price,2,'.',',') }} desde el primer precio registrado el {{ Carbon\Carbon::parse($product->initial_at)->format('d/m/Y H:i') }}.</p>
         @include('price-chart',['chart'=>$charts[$product->id]])
         <a href="{{ route('discounts.history',$product->id) }}">Ver historial completo →</a>
     </details>

@@ -10,11 +10,22 @@ class MobileApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_mxn_prices_and_differences_keep_centavos(): void
+    {
+        $first=$this->offer(1000,['price'=>1175.50]);
+        $this->offer(1200,['price'=>1200.75]);
+        $this->getJson('/api/v1/mobile/config')->assertOk()->assertJsonPath('currency','MXN');
+        $this->getJson('/api/v1/mobile/catalog?format=cd')->assertOk()->assertJsonPath('items.0.price',1175.50);
+        $this->getJson('/api/v1/mobile/albums/'.$first->album_id.'/cd')->assertOk()
+            ->assertJsonPath('price',1175.50)->assertJsonPath('saving',25.25)
+            ->assertJsonPath('offers.1.price',1200.75)->assertJsonPath('offers.1.difference',25.25);
+    }
+
     private function offer(int $price = 10000, array $attributes = [], array $storeAttributes = []): Offer
     {
         $store = Store::create($storeAttributes + ['name'=>'Shop '.Store::count(), 'url'=>'https://shop'.Store::count().'.example', 'platform'=>'woocommerce', 'active'=>true]);
         $album = Album::firstOrCreate(['match_key'=>'mobile-queen'], ['artist'=>'Queen', 'title'=>'Greatest Hits']);
-        return Offer::create($attributes + ['store_id'=>$store->id, 'album_id'=>$album->id, 'external_id'=>uniqid(), 'title'=>'Queen - Greatest Hits', 'format'=>'cd', 'condition'=>'new', 'price'=>$price, 'currency'=>'CLP', 'availability'=>'in_stock', 'checked_at'=>now(), 'url'=>$store->url.'/product', 'image'=>$store->url.'/cover.jpg']);
+        return Offer::create($attributes + ['store_id'=>$store->id, 'album_id'=>$album->id, 'external_id'=>uniqid(), 'title'=>'Queen - Greatest Hits', 'format'=>'cd', 'condition'=>'new', 'price'=>$price, 'currency'=>'MXN', 'availability'=>'in_stock', 'checked_at'=>now(), 'url'=>$store->url.'/product', 'image'=>$store->url.'/cover.jpg']);
     }
 
     public function test_catalogue_uses_public_prices_and_filters_without_exposing_private_store_fields(): void
@@ -33,7 +44,7 @@ class MobileApiTest extends TestCase
         $this->getJson('/api/v1/mobile/catalog?store_id=9999')->assertNotFound();
         $stores=$this->getJson('/api/v1/mobile/stores')->assertOk()->json('items');
         $this->assertSame(['id','name','logo','cd','vinyl','url'],array_keys($stores[0]));
-        $this->getJson('/api/v1/mobile/config')->assertOk()->assertJsonPath('currency','CLP')->assertJsonMissing(['api_key'=>'anything']);
+        $this->getJson('/api/v1/mobile/config')->assertOk()->assertJsonPath('currency','MXN')->assertJsonMissing(['api_key'=>'anything']);
     }
 
     public function test_catalogue_pagination_keeps_filters_and_has_no_missing_or_repeated_discs(): void
@@ -69,7 +80,7 @@ class MobileApiTest extends TestCase
     public function test_discount_percentage_uses_recorded_initial_price_and_respects_filters(): void
     {
         $offer=$this->offer(15000);
-        DB::table('offer_observations')->insert(['offer_id'=>$offer->id,'price'=>20000,'currency'=>'CLP','availability'=>'in_stock','created_at'=>now()->subDay()]);
+        DB::table('offer_observations')->insert(['offer_id'=>$offer->id,'price'=>20000,'currency'=>'MXN','availability'=>'in_stock','created_at'=>now()->subDay()]);
         $this->offer(2000);
         $this->getJson('/api/v1/mobile/discounts?format=cd')->assertOk()->assertJsonCount(1,'items')->assertJsonPath('items.0.initial_price',20000)->assertJsonPath('items.0.percent',25)->assertJsonPath('items.0.price',15000);
         $this->getJson('/api/v1/mobile/discounts?format=vinyl')->assertOk()->assertJsonCount(0,'items');

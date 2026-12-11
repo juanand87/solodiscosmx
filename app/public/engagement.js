@@ -6,7 +6,7 @@
     const image = modal.querySelector('[data-disc-image]');
     const title = modal.querySelector('#disc-modal-title');
     let pending, opener;
-    const number = value => Number(value).toLocaleString('es-CL');
+    const number = value => Number(value).toLocaleString('es-MX');
     const close = () => { pending?.abort(); modal.close(); opener?.focus(); };
     modal.querySelector('[data-disc-close]').addEventListener('click', close);
     modal.addEventListener('cancel', () => pending?.abort());

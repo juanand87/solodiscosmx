@@ -27,7 +27,7 @@ npm run build
 npx cap sync
 ```
 
-La API predeterminada es `https://www.solodiscos.cl/api/v1/mobile`. No se necesita cambiar ningún `.env` para producción. `VITE_API_BASE_URL` permite apuntar a otro servidor **durante la compilación**; nunca colocar secretos en variables Vite.
+La API predeterminada es `https://solodiscos.com.mx/api/v1/mobile`. No se necesita cambiar ningún `.env` para producción. `VITE_API_BASE_URL` permite apuntar a otro servidor **durante la compilación**; nunca colocar secretos en variables Vite.
 
 Para revisar en navegador con Laravel en `127.0.0.1:8000`, en PowerShell:
 
@@ -82,7 +82,7 @@ Fuentes oficiales: [entorno Capacitor](https://capacitorjs.com/docs/getting-star
 **Desplegar primero Laravel**: una app instalada contra un servidor anterior recibirá 404 en la API.
 
 ```sh
-cd ~/public_html/solodiscos.cl
+cd ~/public_html/solodiscos.com.mx
 git pull --ff-only origin main
 cd app
 php artisan config:clear
@@ -91,7 +91,7 @@ php artisan view:clear
 php artisan config:cache
 ```
 
-Estos cambios no añaden migraciones ni modifican `.env`. Comprobar `https://www.solodiscos.cl/api/v1/mobile/config` y `/catalog` después del despliegue. El asistente requiere que la configuración existente del administrador esté habilitada; comparte el presupuesto de la web.
+Estos cambios no añaden migraciones ni modifican `.env`. Comprobar `https://solodiscos.com.mx/api/v1/mobile/config` y `/catalog` después del despliegue. El asistente requiere que la configuración existente del administrador esté habilitada; comparte el presupuesto de la web.
 
 Rutas públicas:
 

@@ -14,7 +14,7 @@ class StoreVisibilityNoticeTest extends TestCase {
         parent::setUp();
         config(['store-portal.show_agreement' => true]);
     }
-    private function store(array $extra=[]):Store {return Store::create($extra+['name'=>'Mi tienda','url'=>'https://example.com','platform'=>'woocommerce','currency'=>'CLP','default_condition'=>'unknown','active'=>true,'interval_hours'=>48]);}
+    private function store(array $extra=[]):Store {return Store::create($extra+['name'=>'Mi tienda','url'=>'https://example.com','platform'=>'woocommerce','currency'=>'MXN','default_condition'=>'unknown','active'=>true,'interval_hours'=>48]);}
     private function account(Store $store,bool $verified=true):StoreAccount {
         $account=new StoreAccount(['name'=>'Encargado','email'=>'ventas@example.com','password'=>'Password12345']);
         $account->store_id=$store->id;$account->email_verified_at=$verified?now():null;$account->save();return $account;
@@ -24,7 +24,7 @@ class StoreVisibilityNoticeTest extends TestCase {
     }
     private function offer(Store $store):Offer {
         $album=Album::create(['artist'=>'Artista','title'=>'Disco','match_key'=>uniqid()]);
-        return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>'Artista - Disco','format'=>'cd','condition'=>'new','availability'=>'in_stock','price'=>10000,'currency'=>'CLP','checked_at'=>now(),'url'=>$store->url.'/disco']);
+        return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>'Artista - Disco','format'=>'cd','condition'=>'new','availability'=>'in_stock','price'=>10000,'currency'=>'MXN','checked_at'=>now(),'url'=>$store->url.'/disco']);
     }
     private function metric(Store $store,Offer $offer,string $kind,int $total,string $day):void {
         DB::table('engagement_days')->insert(['metric_key'=>hash('sha256',uniqid()),'day'=>$day,'kind'=>$kind,'store_id'=>$store->id,'offer_id'=>$offer->id,'album_id'=>$offer->album_id,'format'=>'cd','total'=>$total]);
@@ -97,7 +97,7 @@ class StoreVisibilityNoticeTest extends TestCase {
     }
     public function test_admin_save_validates_contact_email_and_triggers_a_single_notice():void {
         Queue::fake();$store=$this->store();$client=\Mockery::mock(StoreClient::class);$client->shouldReceive('validateUrl')->andReturn(['93.184.215.14']);$this->app->instance(StoreClient::class,$client);
-        $this->actingAs(User::factory()->create(),'web');$data=['name'=>$store->name,'url'=>$store->url,'platform'=>'woocommerce','currency'=>'CLP','default_condition'=>'unknown','interval_hours'=>48,'active'=>1,'portal_limited'=>1,'catalog_visibility_percent'=>50,'contact_email'=>'comercial@example.com'];
+        $this->actingAs(User::factory()->create(),'web');$data=['name'=>$store->name,'url'=>$store->url,'platform'=>'woocommerce','currency'=>'MXN','default_condition'=>'unknown','interval_hours'=>48,'active'=>1,'portal_limited'=>1,'catalog_visibility_percent'=>50,'contact_email'=>'comercial@example.com'];
         $this->put(route('stores.update',$store),$data)->assertSessionHasNoErrors()->assertRedirect();
         $this->put(route('stores.update',$store),$data)->assertSessionHasNoErrors()->assertRedirect();$this->assertDatabaseCount('store_visibility_notices',1);
         $this->put(route('stores.update',$store),array_replace($data,['contact_email'=>'invalid']))->assertSessionHasErrors('contact_email');

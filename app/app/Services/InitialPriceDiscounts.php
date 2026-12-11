@@ -8,7 +8,7 @@ class InitialPriceDiscounts {
     public function query(){
         $query=DB::table('offers as o')->join('stores as s','s.id','=','o.store_id')->join('albums as a','a.id','=','o.album_id')
             ->join('offer_observations as initial',function($j){$j->on('initial.id','=',DB::raw("(SELECT p.id FROM offer_observations p WHERE p.offer_id=o.id AND p.currency=o.currency AND p.price>0 AND p.created_at<=o.checked_at ORDER BY p.created_at,p.id LIMIT 1)"));})
-            ->where('s.active',true)->whereNull('o.excluded_reason')->whereNull('o.missing_since')->where('o.availability','in_stock')->where('o.currency','CLP')->where('o.price','>',0)
+            ->where('s.active',true)->whereNull('o.excluded_reason')->whereNull('o.missing_since')->where('o.availability','in_stock')->where('o.currency','MXN')->where('o.price','>',0)
             // Use the same freshness window as the public catalogue. A recorded
             // price drop must not disappear while its offer remains publishable.
             ->whereIn('o.format',['cd','vinyl'])->where('o.checked_at','>=',now()->subDays(Offer::PUBLICATION_FRESHNESS_DAYS))
@@ -24,11 +24,11 @@ class InitialPriceDiscounts {
             $offer->setRelation('initialDiscount',$initial && $initial->drop_percent>0?collect(['percent'=>(float)$initial->drop_percent,'initial'=>(float)$initial->initial_price,'at'=>$initial->initial_at]):null);
         }
     }
-    public function observations(int $id){return DB::table('offer_observations')->where('offer_id',$id)->where('currency','CLP')->where('price','>',0)->orderBy('created_at')->orderBy('id');}
+    public function observations(int $id){return DB::table('offer_observations')->where('offer_id',$id)->where('currency','MXN')->where('price','>',0)->orderBy('created_at')->orderBy('id');}
     public function charts($offers): array {
         $ids=collect($offers)->pluck('id')->all();if(!$ids)return [];
         $byId=collect($offers)->map(fn($offer)=>(object)['id'=>$offer->id,'price'=>(float)$offer->price,'checked_at'=>Carbon::parse($offer->checked_at)->format('Y-m-d H:i:s')])->keyBy('id');$series=[];
-        foreach(DB::table('offer_observations')->whereIn('offer_id',$ids)->where('currency','CLP')->where('price','>',0)->orderBy('offer_id')->orderBy('created_at')->orderBy('id')->cursor() as $row){
+        foreach(DB::table('offer_observations')->whereIn('offer_id',$ids)->where('currency','MXN')->where('price','>',0)->orderBy('offer_id')->orderBy('created_at')->orderBy('id')->cursor() as $row){
             if($row->created_at>$byId[$row->offer_id]->checked_at)continue;
             $points=&$series[$row->offer_id];$points??=[];
             if(!$points || end($points)['price']!==(float)$row->price)$points[]=['at'=>$row->created_at,'price'=>(float)$row->price];

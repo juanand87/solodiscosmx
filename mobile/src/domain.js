@@ -1,4 +1,4 @@
-export const money=value=>'$'+new Intl.NumberFormat('es-CL',{maximumFractionDigits:0}).format(Number(value)||0);
+export const money=value=>'$'+new Intl.NumberFormat('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(value)||0);
 export const formatLabel=format=>format==='cd'?'CD':'Vinilo';
 export const conditionLabel=value=>({new:'Nuevo',used:'Usado',unknown:'Sin especificar'})[value]||'Cualquier condición';
 export function cheapestWithTies(offers){

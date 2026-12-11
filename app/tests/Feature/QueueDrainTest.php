@@ -13,7 +13,7 @@ class QueueDrainTest extends TestCase {
     use RefreshDatabase;
     public function test_actual_database_queue_is_processed_without_contacting_an_external_store(): void {
         config(['queue.default'=>'database']);
-        $store=Store::create(['name'=>'Shop','url'=>'https://shop.example','platform'=>'shopify','currency'=>'CLP']);
+        $store=Store::create(['name'=>'Shop','url'=>'https://shop.example','platform'=>'shopify','currency'=>'MXN']);
         $run=ScrapeRun::create(['store_id'=>$store->id,'status'=>'queued']);
         $importer=\Mockery::mock(CatalogImporter::class);
         $importer->shouldReceive('run')->once()->andReturnUsing(fn($current)=>$current->update(['status'=>'success','finished_at'=>now()]));
@@ -24,7 +24,7 @@ class QueueDrainTest extends TestCase {
     }
     public function test_stop_when_empty_worker_processes_continuation_batches_without_waiting_for_another_cron(): void {
         config(['queue.default'=>'database']);
-        $store=Store::create(['name'=>'Tocadiscos','url'=>'https://tocadiscos.cl','platform'=>'woocommerce','currency'=>'CLP']);
+        $store=Store::create(['name'=>'Tocadiscos','url'=>'https://tocadiscos.cl','platform'=>'woocommerce','currency'=>'MXN']);
         $run=ScrapeRun::create(['store_id'=>$store->id,'status'=>'queued']);$calls=0;
         $importer=\Mockery::mock(CatalogImporter::class);
         $importer->shouldReceive('run')->times(3)->andReturnUsing(function($current)use(&$calls){

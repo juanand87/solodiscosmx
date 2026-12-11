@@ -16,7 +16,7 @@ class DiscSearchSpelling {
         foreach(['artist','album'] as $field){
             if(empty($intent[$field]))continue;
             // Candidate names come only from publicly available offers; never expose private catalogue titles.
-            $query=Album::whereHas('offers',fn($q)=>$q->available()->where('currency','CLP'));
+            $query=Album::whereHas('offers',fn($q)=>$q->available()->where('currency','MXN'));
             $column=$field==='artist'?'artist':'title';
             if($field==='album'&&!empty($intent['artist']))$query->where('artist',$intent['artist']);
             $values=$query->distinct()->orderBy($column)->limit(20000)->pluck($column)->all();

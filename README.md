@@ -4,6 +4,20 @@ Versión mexicana basada en SoloDiscos.cl. Repositorio: https://github.com/juana
 
 La base inicial es una copia completa de `solodiscos` (estructura y datos); conserva el catálogo y la configuración de Chile hasta su adaptación a México. El respaldo y los datos permanecen fuera de Git. Conservar la clave `APP_KEY` original al importar esta réplica: hay campos cifrados que dependen de ella. Las sesiones y cachés de MX usan nombres propios.
 
+## Moneda de la versión mexicana
+
+La moneda predeterminada y los filtros de descuentos, rankings, comparaciones, SEO, búsquedas y API móvil son MXN. Los importes mexicanos conservan dos decimales y usan separadores como `1,175.50`; los datos estructurados y las respuestas API también conservan centavos. La moneda declarada por una fuente externa no se convierte ni se cambia por defecto: los conectores específicos de sitios chilenos siguen identificando sus importes reales como CLP.
+
+La migración `2026_12_10_200000_use_mexican_market_currency` cambia el valor predeterminado de las tiendas a MXN y corrige las etiquetas CLP de precios e históricos de las tiendas Shopify mexicanas verificadas `vinilo33.mx`, `ballenarecords.com` y `topicashop.com`. Sus catálogos públicos declaran MXN; esta corrección no modifica los importes numéricos ni convierte divisas, ni afecta a otras tiendas o publicaciones USD/EUR. Incluye históricos CLP cuando la oferta ya fue actualizada a MXN. Cierra el seguimiento de descuentos afectado para reconstruirlo con la identidad monetaria correcta en la siguiente extracción.
+
+## 99 Records: adaptación automática de WooCommerce
+
+Registrar con plataforma **WooCommerce** y dirección `https://99-records.com`, sin agregar una plataforma o sección distinta. La adaptación obtiene el artista de un atributo explícito `Artista`/`Artist` o de la ficha pública del producto, dentro del resumen correspondiente al título del álbum. No toma artistas de productos relacionados, no interpreta un SKU interno como GTIN y deja sin publicar identidades ambiguas. Mantiene el precio vigente, MXN con centavos y el stock informado por WooCommerce; separa libros, accesorios y otros productos excluidos de CDs y vinilos. El recorrido se divide en lotes pequeños con continuación mediante la cola.
+
+Se comprobaron las páginas visibles y la separación artista/álbum; la consulta automática directa de páginas de tienda y producto devolvió HTTP 403. La integración completa en vivo queda pendiente de que 99 Records permita el acceso del servidor o proporcione un feed acordado. No se sortean bloqueos. Si responde 403, la extracción falla con un mensaje explícito y conserva las publicaciones anteriores. Las pruebas del adaptador usan respuestas WooCommerce simuladas y una ficha mínima basada en los campos observados, no una extracción completa de producción.
+
+Después de respaldar la base del hosting y actualizar desde Git, ejecutar en `app/`: `php artisan migrate --force`, `php artisan optimize:clear` y `php artisan queue:restart`. Volver a extraer las tiendas mexicanas para renovar clasificaciones e históricos.
+
 ## Formato de respaldo por tienda
 
 En alta y edición de tiendas, «Formato de respaldo» permite elegir detección automática, CD o vinilo cuando no hay evidencia del formato. Se conserva el formato explícito del producto, los casos contradictorios, las exclusiones de accesorios y las correcciones manuales. Al cambiar el respaldo, se revisan los productos sin formato y los clasificados antes con ese respaldo, sin generar movimientos de precio o stock. Volver a detección automática retira el respaldo de esos productos. Aplicar `php artisan migrate --force` desde `app/` después de actualizar el código.

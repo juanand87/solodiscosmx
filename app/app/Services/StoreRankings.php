@@ -18,7 +18,7 @@ class StoreRankings {
         $query=DB::table('offers as o')->join('stores as s','s.id','=','o.store_id')->join('albums as a','a.id','=','o.album_id')
             ->where('s.active',true)->whereNull('o.excluded_reason')
             ->where('o.availability','in_stock')->whereNull('o.missing_since')->whereIn('o.format',['cd','vinyl'])->where('o.price','>',0)
-            ->where('o.checked_at','>=',now()->subHours(PriceHistory::MAX_GAP_HOURS))->where('o.currency',$filters['currency']??'CLP');
+            ->where('o.checked_at','>=',now()->subHours(PriceHistory::MAX_GAP_HOURS))->where('o.currency',$filters['currency']??'MXN');
         if(!empty($filters['format']))$query->where('o.format',$filters['format']);
         if(!empty($filters['condition']))$query->where('o.condition',$filters['condition']);
         return app(CatalogVisibility::class)->apply($query,'o');

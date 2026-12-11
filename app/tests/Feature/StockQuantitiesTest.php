@@ -8,7 +8,7 @@ use App\Services\{CatalogImporter,StoreClient,StockQuantities,StockAvailabilityV
 
 class StockQuantitiesTest extends TestCase {
     use RefreshDatabase;
-    private function store(string $name='Shop'): Store {return Store::create(['name'=>$name,'url'=>'https://'.strtolower($name).'.example','platform'=>'shopify','currency'=>'CLP','logo_checked_at'=>now()]);}
+    private function store(string $name='Shop'): Store {return Store::create(['name'=>$name,'url'=>'https://'.strtolower($name).'.example','platform'=>'shopify','currency'=>'MXN','logo_checked_at'=>now()]);}
     private function product(int $id=1,?int $quantity=null,bool $available=true): array {
         $variant=['id'=>$id,'title'=>'Default Title','price'=>'10000','available'=>$available];if($quantity!==null)$variant['inventory_quantity']=$quantity;
         return ['title'=>'Artist - Album '.$id,'handle'=>'album-'.$id,'product_type'=>'CD','variants'=>[$variant]];
@@ -66,7 +66,7 @@ class StockQuantitiesTest extends TestCase {
         $q=app(StockQuantities::class);$this->assertSame(5,$q->wooReported(['stock_quantity'=>5]));$this->assertSame(1,$q->wooReported(['low_stock_remaining'=>1]));
         $this->assertSame(3,$q->wooReported(['stock_availability'=>['text'=>'3 disponibles']]));$this->assertNull($q->wooReported(['stock_availability'=>['text'=>'Hay existencias']]));
         foreach([-1,'NaN',1.5,'999999999999999999999'] as $value)$this->assertNull($q->integer($value));
-        $store=$this->store();$offer=Offer::create(['store_id'=>$store->id,'external_id'=>'legacy','title'=>'Old','format'=>'cd','currency'=>'CLP','availability'=>'in_stock','url'=>'https://example.com/product','checked_at'=>now()]);
+        $store=$this->store();$offer=Offer::create(['store_id'=>$store->id,'external_id'=>'legacy','title'=>'Old','format'=>'cd','currency'=>'MXN','availability'=>'in_stock','url'=>'https://example.com/product','checked_at'=>now()]);
         $this->artisan('stocks:baseline')->assertSuccessful();$this->assertSame(1,$offer->fresh()->stock_quantity);$this->assertSame('estimated',$offer->fresh()->stock_quantity_source);$this->assertDatabaseCount('offer_events',0);
     }
     public function test_reported_stock_to_confirmed_sold_out_uses_zero_not_a_reporting_mode_change(): void {
@@ -78,7 +78,7 @@ class StockQuantitiesTest extends TestCase {
         foreach([5,3,3,0] as $quantity){
             $client=\Mockery::mock(StoreClient::class);$client->shouldReceive('get')->andReturn([
                 ['id'=>1,'name'=>'Artist - Album CD','type'=>'simple','manage_stock'=>true,'stock_quantity'=>$quantity,'is_in_stock'=>$quantity>0,
-                    'prices'=>['price'=>'10000','currency_code'=>'CLP','currency_minor_unit'=>0]]
+                    'prices'=>['price'=>'10000','currency_code'=>'MXN','currency_minor_unit'=>0]]
             ]);$this->app->instance(StoreClient::class,$client);$run=ScrapeRun::create(['store_id'=>$store->id]);app(CatalogImporter::class)->run($run);$this->assertSame('success',$run->fresh()->status);
         }
         $this->assertSame(0,$store->offers()->first()->stock_quantity);$this->assertEquals(5,DB::table('offer_events')->where('type','possible_sale')->sum('units'));

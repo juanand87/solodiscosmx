@@ -1,7 +1,7 @@
 @extends('layout')
 @section('content')
 <div class="heading"><div><span class="eyebrow">ASISTENTE DE BÚSQUEDA</span><h1>Chatbot con IA</h1><p>GPT-5.4 mini interpreta la búsqueda. SoloDiscos obtiene precios y disponibilidad de su catálogo.</p></div></div>
-<div class="panel"><h2>Uso de este mes</h2><p>{{ number_format($usage->requests??0,0,',','.') }} consultas · consumo estimado/reservado: US$ {{ number_format(($usage->cost_micro??0)/1000000,4,'.',',') }}</p><p>Las solicitudes con error conservan una reserva de US$ 0,02 por posible consumo. El valor definitivo y los impuestos se consultan en OpenAI. El límite es propio de SoloDiscos y solo controla este asistente.</p></div>
+<div class="panel"><h2>Uso de este mes</h2><p>{{ number_format($usage->requests??0,0,'.',',') }} consultas · consumo estimado/reservado: US$ {{ number_format(($usage->cost_micro??0)/1000000,4,'.',',') }}</p><p>Las solicitudes con error conservan una reserva de US$ 0,02 por posible consumo. El valor definitivo y los impuestos se consultan en OpenAI. El límite es propio de SoloDiscos y solo controla este asistente.</p></div>
 <form class="panel form-grid" method="post" action="{{ route('admin.chatbot.save') }}">@csrf @method('PUT')
 <label>Estado<select name="enabled"><option value="0" @selected(!old('enabled',$settings->enabled))>Desactivado</option><option value="1" @selected(old('enabled',$settings->enabled))>Activado</option></select></label>
 <label>Clave API de OpenAI<input type="password" name="api_key" autocomplete="new-password" maxlength="500" placeholder="{{ $settings->api_key?'Clave guardada; deja vacío para conservarla':'sk-…' }}"><small>Se guarda cifrada. Nunca se muestra al público ni se vuelve a rellenar.</small></label>

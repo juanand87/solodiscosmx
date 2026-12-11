@@ -3,7 +3,7 @@ namespace App\Services;
 use App\Models\Album;
 class ProductSeo {
     public function build(Album $album,string $format,string $canonical,string $image):?array {
-        $offers=$album->offers->where('format',$format)->where('currency','CLP')->values();if($offers->isEmpty())return null;
+        $offers=$album->offers->where('format',$format)->where('currency','MXN')->values();if($offers->isEmpty())return null;
         $barcodes=[];$catalogues=[];
         foreach($offers as $offer){
             // Only actual barcode fields identify editions; a store's internal SKU is not a global identifier.
@@ -18,9 +18,9 @@ class ProductSeo {
         if($barcodes[0])$product['gtin14']=$barcodes[0];
         $condition=['new'=>'https://schema.org/NewCondition','used'=>'https://schema.org/UsedCondition'][$first->condition]??null;
         if($offers->count()===1){
-            $product['offers']=['@type'=>'Offer','url'=>$first->url,'priceCurrency'=>'CLP','price'=>(int)$first->price,'availability'=>'https://schema.org/InStock','seller'=>['@type'=>'Organization','name'=>$first->store->name,'url'=>$first->store->url]];
+            $product['offers']=['@type'=>'Offer','url'=>$first->url,'priceCurrency'=>'MXN','price'=>round((float)$first->price,2),'availability'=>'https://schema.org/InStock','seller'=>['@type'=>'Organization','name'=>$first->store->name,'url'=>$first->store->url]];
             if($condition)$product['offers']['itemCondition']=$condition;
-        }else $product['offers']=['@type'=>'AggregateOffer','url'=>$canonical,'priceCurrency'=>'CLP','lowPrice'=>(int)$offers->min('price'),'highPrice'=>(int)$offers->max('price'),'offerCount'=>$offers->count()];
+        }else $product['offers']=['@type'=>'AggregateOffer','url'=>$canonical,'priceCurrency'=>'MXN','lowPrice'=>round((float)$offers->min('price'),2),'highPrice'=>round((float)$offers->max('price'),2),'offerCount'=>$offers->count()];
         return $product;
     }
 }

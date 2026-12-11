@@ -18,7 +18,7 @@ class BackInStockReport {
             ->where(fn($q)=>$q->whereNotNull('returns.returned_at')->orWhereNotNull('requests.registered'))
             ->when($tab==='waiting',fn($q)=>$q->where('pending.waiting','>',0))
             ->select('o.album_id','o.format','a.artist','a.title','a.slug','pending.waiting','requests.registered','returns.returned_at')
-            ->selectRaw('COUNT(DISTINCT o.store_id) as stores, MIN(CASE WHEN o.currency = ? THEN o.price END) as price',['CLP'])
+            ->selectRaw('COUNT(DISTINCT o.store_id) as stores, MIN(CASE WHEN o.currency = ? THEN o.price END) as price',['MXN'])
             ->groupBy('o.album_id','o.format','a.artist','a.title','a.slug','pending.waiting','requests.registered','returns.returned_at');
     }
 }

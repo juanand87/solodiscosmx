@@ -11,7 +11,7 @@ class BackInStockTest extends TestCase {
     private function offer(string $name='On Stage'):Offer {
         $s=Store::firstOrCreate(['url'=>'https://shop.example'],['name'=>'Shop','platform'=>'shopify','active'=>true]);
         $a=Album::create(['artist'=>'Rainbow','title'=>$name,'match_key'=>$name]);
-        return Offer::create(['store_id'=>$s->id,'album_id'=>$a->id,'title'=>$name,'external_id'=>$name,'format'=>'vinyl','currency'=>'CLP','price'=>29990,'availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/disc']);
+        return Offer::create(['store_id'=>$s->id,'album_id'=>$a->id,'title'=>$name,'external_id'=>$name,'format'=>'vinyl','currency'=>'MXN','price'=>29990,'availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/disc']);
     }
     private function alert(Offer $o,string $email='fan@example.com',bool $confirmed=true):AvailabilityAlert {
         return AvailabilityAlert::create(['album_id'=>$o->album_id,'format'=>'vinyl','email'=>$email,'email_hash'=>hash('sha256',$email),'consented_at'=>now(),'confirmed_at'=>$confirmed?now():null]);
@@ -21,7 +21,7 @@ class BackInStockTest extends TestCase {
     }
     public function test_admin_tabs_only_default_to_confirmed_waiting_and_all_includes_returns_without_emails():void {
         Mail::fake();$o=$this->offer();$other=$this->offer('No recipients');$alert=$this->alert($o);
-        DB::table('offer_events')->insert(['event_key'=>'return','offer_id'=>$other->id,'store_id'=>$other->store_id,'type'=>'restocked','occurred_at'=>now(),'previous_availability'=>'out_of_stock','availability'=>'in_stock','price'=>29990,'currency'=>'CLP']);
+        DB::table('offer_events')->insert(['event_key'=>'return','offer_id'=>$other->id,'store_id'=>$other->store_id,'type'=>'restocked','occurred_at'=>now(),'previous_availability'=>'out_of_stock','availability'=>'in_stock','price'=>29990,'currency'=>'MXN']);
         $this->get(route('admin.back-in-stock'))->assertRedirect(route('login'));
         $this->post(route('admin.back-in-stock.send',[$o->album_id,'vinyl']))->assertRedirect(route('login'));
         $this->actingAs(User::factory()->create());

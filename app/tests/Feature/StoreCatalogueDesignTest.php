@@ -6,10 +6,10 @@ use App\Models\{Store,Album,Offer};
 use App\Services\CatalogDiscovery;
 class StoreCatalogueDesignTest extends TestCase {
     use RefreshDatabase;
-    private function store(string $name='Mi tienda',array $extra=[]):Store {return Store::create($extra+['name'=>$name,'url'=>'https://'.uniqid().'.example','platform'=>'woocommerce','currency'=>'CLP','active'=>true]);}
+    private function store(string $name='Mi tienda',array $extra=[]):Store {return Store::create($extra+['name'=>$name,'url'=>'https://'.uniqid().'.example','platform'=>'woocommerce','currency'=>'MXN','active'=>true]);}
     private function offer(Store $store,string $title,int $price=20000,string $format='cd',?Album $album=null,array $extra=[]):Offer {
         $album??=Album::create(['artist'=>'Artista','title'=>$title,'match_key'=>uniqid()]);
-        return Offer::create($extra+['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>$title,'format'=>$format,'condition'=>'new','currency'=>'CLP','price'=>$price,'availability'=>'in_stock','checked_at'=>now(),'url'=>$store->url.'/producto','image'=>$store->url.'/cover.jpg']);
+        return Offer::create($extra+['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>$title,'format'=>$format,'condition'=>'new','currency'=>'MXN','price'=>$price,'availability'=>'in_stock','checked_at'=>now(),'url'=>$store->url.'/producto','image'=>$store->url.'/cover.jpg']);
     }
     private function path(Store $store):string {return app(CatalogDiscovery::class)->storePath($store);}
     private function xpath($response):\DOMXPath {$dom=new \DOMDocument();@$dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());return new \DOMXPath($dom);}
@@ -22,7 +22,7 @@ class StoreCatalogueDesignTest extends TestCase {
         $response=$this->get($this->path($store))->assertOk();$this->assertSame(2,$response->viewData('publications')->total());
         $this->assertSame(['total'=>2,'cd'=>1,'vinyl'=>1],$response->viewData('storeSummary'));
         $xp=$this->xpath($response);$card='//a[@data-album-id="'.$own->album_id.'" and @data-format="cd"]';
-        $this->assertStringContainsString('$20.000',$xp->evaluate('string('.$card.')'));$this->assertStringNotContainsString('$5.000',$xp->evaluate('string('.$card.')'));
+        $this->assertStringContainsString('$20,000.00',$xp->evaluate('string('.$card.')'));$this->assertStringNotContainsString('$5,000.00',$xp->evaluate('string('.$card.')'));
         $this->assertStringContainsString('Comparar (2 tiendas)',$xp->evaluate('string('.$card.')'));
         $this->assertSame($own->image,$xp->evaluate('string('.$card.'//img/@src)'));
         $this->assertStringContainsString('Precio único',$xp->evaluate('string(//a[@data-format="vinyl"])'));

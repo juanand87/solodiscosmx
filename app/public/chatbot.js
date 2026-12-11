@@ -2,7 +2,7 @@
     const dialog=document.querySelector('#disc-chat'), launch=document.querySelector('.disc-chat-launch');if(!dialog||!launch)return;
     const form=dialog.querySelector('form'), input=form.elements.message, results=dialog.querySelector('[data-chat-results]'), content=dialog.querySelector('.disc-chat-content');let reset=false,busy=false,choice=null;
     const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
-    const price=value=>'$'+new Intl.NumberFormat('es-CL',{maximumFractionDigits:0}).format(value);
+    const price=value=>'$'+new Intl.NumberFormat('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
     const link=(text,url)=>{const a=el('a',text);const target=new URL(url,location.origin);if(target.origin!==location.origin)throw Error('Invalid result URL');a.href=target.href;return a;};
     const scroll=()=>{content.scrollTop=content.scrollHeight;};
     const bubble=(text,role)=>{const node=el('div',undefined,`disc-chat-message disc-chat-${role}`);node.append(el('small',role==='user'?'Tú':'Asistente virtual'),el('p',text));results.append(node);return node;};

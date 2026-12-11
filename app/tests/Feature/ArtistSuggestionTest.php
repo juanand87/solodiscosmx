@@ -14,7 +14,7 @@ class ArtistSuggestionTest extends TestCase
     {
         $store=Store::create($storeAttributes+['name'=>'Shop '.Store::count(),'url'=>'https://shop'.Store::count().'.example','platform'=>'shopify','active'=>true]);
         $album=Album::create(['artist'=>$name,'title'=>'Record '.Album::count(),'match_key'=>uniqid()]);
-        return Offer::create($attributes+['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>$name.' - Record','price'=>12000,'format'=>'cd','condition'=>'new','currency'=>'CLP','availability'=>'in_stock','checked_at'=>now(),'url'=>$store->url.'/record']);
+        return Offer::create($attributes+['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>$name.' - Record','price'=>12000,'format'=>'cd','condition'=>'new','currency'=>'MXN','availability'=>'in_stock','checked_at'=>now(),'url'=>$store->url.'/record']);
     }
 
     public function test_suggests_only_catalogue_artists_and_prioritizes_exact_then_prefix_matches(): void

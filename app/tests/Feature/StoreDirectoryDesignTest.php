@@ -9,7 +9,7 @@ class StoreDirectoryDesignTest extends TestCase {
     private function store(string $name,array $extra=[]):Store {return Store::create($extra+['name'=>$name,'url'=>'https://'.uniqid().'.example','platform'=>'woocommerce','active'=>true]);}
     private function offer(Store $store,string $format='cd',?Album $album=null,array $extra=[]):Offer {
         $album??=Album::create(['artist'=>'Artista','title'=>uniqid('Album'),'match_key'=>uniqid()]);
-        return Offer::create($extra+['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>$album->title,'format'=>$format,'condition'=>'new','price'=>10000,'currency'=>'CLP','availability'=>'in_stock','checked_at'=>now(),'url'=>$store->url.'/disc']);
+        return Offer::create($extra+['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>$album->title,'format'=>$format,'condition'=>'new','price'=>10000,'currency'=>'MXN','availability'=>'in_stock','checked_at'=>now(),'url'=>$store->url.'/disc']);
     }
     public function test_compact_cards_count_distinct_public_albums_per_format_and_link_to_matching_results():void {
         $store=$this->store('Primera');$first=$this->offer($store);$this->offer($store,'cd',$first->album,['condition'=>'used']);$this->offer($store,'vinyl',$first->album);

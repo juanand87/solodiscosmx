@@ -16,7 +16,7 @@ class AiChatTest extends TestCase {
     private function product(int $price,array $storeExtra=[],array $offerExtra=[],?Store $store=null):Offer {
         $store??=Store::create($storeExtra+['name'=>'Tienda '.uniqid(),'url'=>'https://'.uniqid().'.example','platform'=>'woocommerce','active'=>true]);
         $album=Album::firstOrCreate(['match_key'=>'soda-animal'],['artist'=>'Soda Stereo','title'=>'Canción Animal']);
-        return Offer::create($offerExtra+['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>'Soda Stereo Canción Animal','format'=>'vinyl','condition'=>'new','price'=>$price,'currency'=>'CLP','availability'=>'in_stock','checked_at'=>now(),'url'=>$store->url.'/disc','image'=>$store->url.'/cover.jpg']);
+        return Offer::create($offerExtra+['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>uniqid(),'title'=>'Soda Stereo Canción Animal','format'=>'vinyl','condition'=>'new','price'=>$price,'currency'=>'MXN','availability'=>'in_stock','checked_at'=>now(),'url'=>$store->url.'/disc','image'=>$store->url.'/cover.jpg']);
     }
     public function test_real_catalogue_results_include_ties_distinct_stores_and_correct_differences():void {
         $this->enable();$one=$this->product(10000);$this->product(10500,[],[],$one->store);$this->product(10000);$this->product(15000);$this->product(15000);$this->product(20000);

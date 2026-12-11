@@ -20,10 +20,10 @@ class CoverBatchesTest extends TestCase {
         if(is_dir($this->thumbs))rmdir($this->thumbs);parent::tearDown();
     }
     private function offer(string $title,array $extra=[]): Offer {
-        $store=Store::firstOrCreate(['url'=>'https://store.example'],['name'=>'Tienda','platform'=>'woocommerce','currency'=>'CLP']);
+        $store=Store::firstOrCreate(['url'=>'https://store.example'],['name'=>'Tienda','platform'=>'woocommerce','currency'=>'MXN']);
         $album=Album::firstOrCreate(['match_key'=>app(ProductNormalizer::class)->key('Adele',$title)],['artist'=>'Adele','title'=>$title]);
         $id=uniqid();return Offer::create($extra+['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>$id,'title'=>'Adele - '.$title,
-            'format'=>'cd','condition'=>'new','availability'=>'in_stock','checked_at'=>now(),'price'=>19990,'currency'=>'CLP',
+            'format'=>'cd','condition'=>'new','availability'=>'in_stock','checked_at'=>now(),'price'=>19990,'currency'=>'MXN',
             'url'=>$store->url.'/product/'.$id,'image'=>'https://cdn.example/'.$id.'.png']);
     }
     private function images(array $offers): void {

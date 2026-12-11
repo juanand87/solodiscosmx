@@ -10,16 +10,16 @@
 <div><span class="eyebrow">{{ $album->artist }}</span><h1>{{ $album->title }}</h1><div class="format-tabs">@foreach($formats as $otherFormat)<a class="tag {{ $format===$otherFormat?'selected-format':'' }}" href="{{ \App\Services\AlbumUrl::route([$album,$otherFormat]+request()->only('condition','currency','comparison','return_to')) }}">{{ $otherFormat==='cd'?'CD':'Vinilo' }}</a>@endforeach</div>
 @if($album->identity_source_url)<small class="identity-credit">Data provided by Discogs. <a href="{{ $album->identity_source_url }}" target="_blank" rel="noopener">Fuente de identificación ↗</a></small>@endif
 <p>{{ $album->offers->unique('store_id')->count() }} {{ $album->offers->unique('store_id')->count()===1?'tienda':'tiendas' }} para comparar @if(request('condition')) · {{ ['new'=>'Nuevos','used'=>'Usados','unknown'=>'Condición sin especificar'][request('condition')] }} @endif</p>
-@foreach($album->offers->groupBy('currency') as $currency=>$items)<strong class="price">Desde {{ $currency }} {{ number_format($items->min('price'),$currency==='CLP'?0:2,',','.') }}</strong>@endforeach
+@foreach($album->offers->groupBy('currency') as $currency=>$items)<strong class="price">Desde {{ $currency }} {{ number_format($items->min('price'),2,'.',',') }}</strong>@endforeach
 <p class="muted">Las ediciones pueden variar. Revisa la descripción de cada tienda.</p></div>
 <section class="album-header-rating" aria-label="Calificación del disco">
     <div class="album-rating-score">
         @if($ratings->votes)
-        <strong>{{ number_format($ratings->average,1,',','.') }}<span class="sr-only"> de 5</span></strong>
+        <strong>{{ number_format($ratings->average,1,'.',',') }}<span class="sr-only"> de 5</span></strong>
         @endif
         <span class="album-rating-stars" aria-hidden="true" style="--rating-fill: {{ (float)$ratings->average * 20 }}%">★★★★★</span>
     </div>
-    <p class="album-rating-count">{{ $ratings->votes ? '('.number_format($ratings->votes,0,',','.').' '.($ratings->votes==1?'calificación':'calificaciones').')' : 'Sin calificaciones' }}</p>
+    <p class="album-rating-count">{{ $ratings->votes ? '('.number_format($ratings->votes,0,'.',',').' '.($ratings->votes==1?'calificación':'calificaciones').')' : 'Sin calificaciones' }}</p>
     <details class="album-rating-vote">
         <summary><span aria-hidden="true">☆</span> Calificar este disco</summary>
         <form method="post" action="{{ route('albums.rate',$album->id) }}">
@@ -48,13 +48,13 @@
 <div class="offer-labels">@if($bestPrice)<span class="offer-best-label"><span aria-hidden="true">★</span> Mejor precio</span>@endif
 <span class="tag condition-tag">{{ ['new'=>'Nuevo','used'=>'Usado','unknown'=>'Condición sin especificar'][$offer->condition] ?? 'Condición sin especificar' }}</span></div><p class="offer-title">{{ $offer->title }}</p>
 <details><summary>Descripción de la tienda</summary><p class="offer-original-title" hidden><strong>Título en la tienda:</strong> {{ $offer->title }}</p><p class="description">{{ $offer->description ?: 'Sin descripción.' }}</p></details></div>
-<div class="offer-buy"><strong class="price"><span class="offer-currency">{{ $offer->currency }}</span> {{ number_format($offer->price,$offer->currency==='CLP'?0:2,',','.') }}</strong><div class="offer-price-details">@include('initial-discount-badge')@include('price-badge')</div><small>+ envío</small><a class="button secondary" href="{{ route('offers.visit',$offer->id) }}" target="_blank" rel="noopener noreferrer">Ver tienda <svg class="offer-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg></a></div></article>@endforeach
+<div class="offer-buy"><strong class="price"><span class="offer-currency">{{ $offer->currency }}</span> {{ number_format($offer->price,2,'.',',') }}</strong><div class="offer-price-details">@include('initial-discount-badge')@include('price-badge')</div><small>+ envío</small><a class="button secondary" href="{{ route('offers.visit',$offer->id) }}" target="_blank" rel="noopener noreferrer">Ver tienda <svg class="offer-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg></a></div></article>@endforeach
 @if($album->offers->isNotEmpty())
     @include('storefront.in-feed')
 @endif
 </section>
 @if($album->offers->isNotEmpty())
-<details class="album-price-history"><summary><span><strong>Historial de precios</strong><small>Revisa cómo ha variado el precio en cada tienda.</small></span></summary><div class="album-history-links">@foreach($album->offers as $historyOffer)<a href="{{ route('discounts.history',$historyOffer) }}">{{ $historyOffer->store->name }} · {{ $historyOffer->currency }} {{ number_format($historyOffer->price,$historyOffer->currency==='CLP'?0:2,',','.') }} →</a>@endforeach</div></details>
+<details class="album-price-history"><summary><span><strong>Historial de precios</strong><small>Revisa cómo ha variado el precio en cada tienda.</small></span></summary><div class="album-history-links">@foreach($album->offers as $historyOffer)<a href="{{ route('discounts.history',$historyOffer) }}">{{ $historyOffer->store->name }} · {{ $historyOffer->currency }} {{ number_format($historyOffer->price,2,'.',',') }} →</a>@endforeach</div></details>
 @endif
 @include('purchase-notice')
 

@@ -8,10 +8,10 @@ use App\Services\EngagementReports;
 
 class EngagementTest extends TestCase {
     use RefreshDatabase;
-    private function store(string $name): Store {return Store::create(['name'=>$name,'url'=>'https://'.$name.'.example','platform'=>'shopify','currency'=>'CLP','active'=>true]);}
+    private function store(string $name): Store {return Store::create(['name'=>$name,'url'=>'https://'.$name.'.example','platform'=>'shopify','currency'=>'MXN','active'=>true]);}
     private function offer(Store $store,?Album $album=null): Offer {
         $album??=Album::create(['artist'=>'Artist','title'=>'Album '.$store->id,'match_key'=>hash('sha256','album-'.$store->id)]);
-        return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>'offer-'.Offer::count(),'title'=>$store->name.' disc','price'=>10000,'currency'=>'CLP','format'=>'cd','condition'=>'new','availability'=>'in_stock','checked_at'=>now(),'url'=>$store->url.'/product']);
+        return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>'offer-'.Offer::count(),'title'=>$store->name.' disc','price'=>10000,'currency'=>'MXN','format'=>'cd','condition'=>'new','availability'=>'in_stock','checked_at'=>now(),'url'=>$store->url.'/product']);
     }
     private function account(Store $store): StoreAccount {$a=new StoreAccount(['name'=>'Manager','email'=>'manager@'.parse_url($store->url,PHP_URL_HOST),'password'=>'ExamplePassword123']);$a->store_id=$store->id;$a->email_verified_at=now();$a->save();return $a;}
     private function human(): void {$this->withHeader('User-Agent','Mozilla/5.0 Browser');}
@@ -56,7 +56,7 @@ class EngagementTest extends TestCase {
         $f=['from'=>now()->toDateString(),'to'=>now()->toDateString(),'store_id'=>$store->id];$report=app(EngagementReports::class)->report($f);$this->assertSame(7,$report['views']);$this->assertSame(3,$report['clicks']);$this->assertSame($own->id,$report['topClicks']->first()->offer_id);
         $this->assertSame(0,app(EngagementReports::class)->report($f+['format'=>'vinyl'])['clicks']);
         $this->actingAs($this->account($store),'store')->get(route('portal.statistics',['store_id'=>$other->store_id]))->assertOk()->assertDontSee($other->title);
-        $this->actingAs(User::factory()->create(),'web')->get(route('statistics.index'))->assertOk()->assertSee('Clics y consultas por tienda');
+        $this->actingAs(User::factory()->create(),'web')->get(route('statistics.index',['section'=>'tiendas']))->assertOk()->assertSee('Clics y consultas por tienda');
         $global=app(EngagementReports::class)->report(array_diff_key($f,['store_id'=>true]));$this->assertSame(9,$global['views']);$this->assertSame(102,$global['clicks']);
         $past=app(EngagementReports::class)->report(['from'=>now()->subDays(10)->toDateString(),'to'=>now()->subDays(5)->toDateString()]);$this->assertSame(0,$past['clicks']);$this->assertSame([],$past['series']);
     }
@@ -78,7 +78,7 @@ class EngagementTest extends TestCase {
         $report=app(EngagementReports::class)->report(['from'=>now()->subDays(10)->toDateString(),'to'=>now()->toDateString()]);
         $this->assertCount(3,$report['series']);$this->assertSame([0,8,0],array_column($report['series'],'views'));$this->assertSame([0,0,2],array_column($report['series'],'clicks'));
         $this->assertSame(8,$report['views']);$this->assertSame(2,$report['clicks']);
-        $this->actingAs(User::factory()->create(),'web')->get(route('statistics.index'))->assertOk()->assertSee('engagement-bar-views')->assertSee('Ver valores diarios');
+        $this->actingAs(User::factory()->create(),'web')->get(route('statistics.index',['section'=>'tiendas']))->assertOk()->assertSee('engagement-bar-views')->assertSee('Ver valores diarios');
     }
     public function test_private_disc_modal_scopes_six_calendar_months_and_rejects_foreign_offers(): void {
         $this->travelTo(\Carbon\Carbon::parse('2026-11-27 15:00:00'));
@@ -94,7 +94,8 @@ class EngagementTest extends TestCase {
         $this->getJson($admin)->assertUnauthorized();
         $this->actingAs(User::factory()->create(),'web')->getJson($admin)->assertOk()->assertJsonPath('total',45);
         $this->getJson($admin.'?store_id='.$store->id.'&offer_id='.$own->id)->assertOk()->assertJsonPath('total',5)->assertHeader('Cache-Control','no-store, private');
-        $this->get(route('statistics.index'))->assertOk()->assertSee('data-disc-detail',false)->assertSee('data-disc-modal',false)->assertSee('Resumen por tienda')->assertSee('Todos los movimientos');
+        $this->get(route('statistics.index',['section'=>'tiendas']))->assertOk()->assertSee('data-disc-detail',false)->assertSee('data-disc-modal',false)->assertSee('Resumen por tienda');
+        $this->get(route('statistics.index',['section'=>'catalogo']))->assertOk()->assertSee('Todos los movimientos');
         $this->travelBack();
     }
     public function test_restock_can_use_existing_possible_sales_without_any_traffic_measurement(): void {

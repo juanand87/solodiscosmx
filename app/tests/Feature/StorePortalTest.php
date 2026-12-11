@@ -8,7 +8,7 @@ use App\Notifications\StorePortalNotification;
 
 class StorePortalTest extends TestCase {
     use RefreshDatabase;
-    private function store(string $host='shop.example'): Store {return Store::create(['name'=>$host,'url'=>'https://www.'.$host,'platform'=>'shopify','active'=>true,'currency'=>'CLP','commercial_agreement_active'=>true]);}
+    private function store(string $host='shop.example'): Store {return Store::create(['name'=>$host,'url'=>'https://www.'.$host,'platform'=>'shopify','active'=>true,'currency'=>'MXN','commercial_agreement_active'=>true]);}
     private function account(Store $store,bool $verified=true): StoreAccount {
         $account=new StoreAccount(['name'=>'Store manager','email'=>'manager@'.preg_replace('/^www\./','',parse_url($store->url,PHP_URL_HOST)),'password'=>'ExamplePassword123']);
         $account->store_id=$store->id;$account->email_verified_at=$verified?now():null;$account->save();return $account;
@@ -16,7 +16,7 @@ class StorePortalTest extends TestCase {
     private function smtp(): SmtpSetting {return SmtpSetting::create(['id'=>1,'enabled'=>true,'host'=>'smtp.example','port'=>587,'scheme'=>'smtp','username'=>'sender@example.com','password'=>'smtp-secret-123','from_address'=>'sender@example.com','from_name'=>'SoloDiscos']);}
     private function offer(Store $store,string $title='My product',int $price=10000,?Album $album=null): Offer {
         $album??=Album::create(['artist'=>'Artist','title'=>$title,'match_key'=>hash('sha256',$title)]);
-        return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>$title,'title'=>$title,'price'=>$price,'currency'=>'CLP','format'=>'cd','condition'=>'new','availability'=>'in_stock','checked_at'=>now(),'url'=>$store->url.'/disc']);
+        return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>$title,'title'=>$title,'price'=>$price,'currency'=>'MXN','format'=>'cd','condition'=>'new','availability'=>'in_stock','checked_at'=>now(),'url'=>$store->url.'/disc']);
     }
     public function test_dashboard_can_include_activity_older_than_thirty_days(): void {
         $store = $this->store();
@@ -144,10 +144,10 @@ class StorePortalTest extends TestCase {
         foreach([25900,25900,27000,28000] as $i=>$price){$other=$this->store('competitor'.$i.'.example');$ids[]=$other->id;$this->offer($other,'Competitor '.$i,$price,$own->album);if($i===0)$this->offer($other,'Duplicate competitor',26500,$own->album);}
         $used=$this->offer($this->store('used.example'),'Wrong condition',1000,$own->album);$used->update(['condition'=>'used']);
         $stale=$this->offer($this->store('stale.example'),'Stale price',500,$own->album);$stale->update(['checked_at'=>now()->subDays(4)]);
-        $response=$this->actingAs($this->account($store),'store')->get(route('portal.prices',['format'=>'cd','condition'=>'new']))->assertOk()->assertSee('Oportunidad de mejora $')->assertSee('https://shop.example/cover.jpg')->assertSee('Diferencia:')->assertSee('$100')->assertSee('0,4%')->assertDontSee('Duplicate competitor')->assertDontSee('used.example')->assertDontSee('stale.example');
+        $response=$this->actingAs($this->account($store),'store')->get(route('portal.prices',['format'=>'cd','condition'=>'new']))->assertOk()->assertSee('Oportunidad de mejora $')->assertSee('https://shop.example/cover.jpg')->assertSee('Diferencia:')->assertSee('$100')->assertSee('0.4%')->assertDontSee('Duplicate competitor')->assertDontSee('used.example')->assertDontSee('stale.example');
         $product=$response->viewData('products')->first();$this->assertSame(4,(int)$product->other_stores);$this->assertSame(array_slice($ids,0,3),array_column($product->competitors,'store_id'));
         $this->assertEquals([25900,25900,27000],array_column($product->competitors,'price'));
-        $response->assertSee(\App\Services\AlbumUrl::route([$own->album_id,'cd','condition'=>'new','currency'=>'CLP','comparison'=>1]));
+        $response->assertSee(\App\Services\AlbumUrl::route([$own->album_id,'cd','condition'=>'new','currency'=>'MXN','comparison'=>1]));
     }
     public function test_admin_can_answer_own_request_and_response_visible_only_to_its_store(): void {
         $store=$this->store();$account=$this->account($store);$offer=$this->offer($store);$correction=StoreCorrection::create(['store_id'=>$store->id,'store_account_id'=>$account->id,'offer_id'=>$offer->id,'field'=>'format','message'=>'Please correct format']);

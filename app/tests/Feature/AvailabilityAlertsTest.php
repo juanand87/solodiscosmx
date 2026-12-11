@@ -11,15 +11,15 @@ class AvailabilityAlertsTest extends TestCase {
     private function offer(): Offer {
         $s=Store::create(['name'=>'Viniloteca','url'=>'https://shop.example','platform'=>'shopify','active'=>true]);
         $a=Album::create(['artist'=>'Rainbow','title'=>'On Stage','match_key'=>'rainbow-stage']);
-        return Offer::create(['store_id'=>$s->id,'album_id'=>$a->id,'title'=>'On Stage','external_id'=>'one','format'=>'vinyl','currency'=>'CLP','price'=>29990,'availability'=>'out_of_stock','checked_at'=>now(),'url'=>'https://shop.example/one']);
+        return Offer::create(['store_id'=>$s->id,'album_id'=>$a->id,'title'=>'On Stage','external_id'=>'one','format'=>'vinyl','currency'=>'MXN','price'=>29990,'availability'=>'out_of_stock','checked_at'=>now(),'url'=>'https://shop.example/one']);
     }
     private function ready():void {
         Mail::fake();$mail=\Mockery::mock(PortalMail::class);$mail->shouldReceive('configure')->andReturnNull();$mail->shouldReceive('ready')->andReturnTrue();$this->app->instance(PortalMail::class,$mail);
     }
     public function test_empty_album_has_horizontal_history_using_last_confirmed_stock_and_no_false_sale():void {
         $o=$this->offer();
-        DB::table('offer_events')->insert(['event_key'=>'test','offer_id'=>$o->id,'store_id'=>$o->store_id,'type'=>'out_of_stock','occurred_at'=>now(),'previous_checked_at'=>now()->subDays(2),'previous_price'=>29990,'price'=>31990,'currency'=>'CLP','previous_availability'=>'in_stock','availability'=>'out_of_stock']);
-        $r=$this->get(AlbumUrl::route([$o->album,'vinyl']))->assertOk()->assertSee('Antes disponible en estas tiendas')->assertSee('Viniloteca')->assertSee('$29.990')->assertDontSee('$31.990')->assertSee('Última vez disponible')->assertSee('Te avisamos por correo cuando esté nuevamente disponible.')->assertSee('Avísame cuando vuelva');
+        DB::table('offer_events')->insert(['event_key'=>'test','offer_id'=>$o->id,'store_id'=>$o->store_id,'type'=>'out_of_stock','occurred_at'=>now(),'previous_checked_at'=>now()->subDays(2),'previous_price'=>29990,'price'=>31990,'currency'=>'MXN','previous_availability'=>'in_stock','availability'=>'out_of_stock']);
+        $r=$this->get(AlbumUrl::route([$o->album,'vinyl']))->assertOk()->assertSee('Antes disponible en estas tiendas')->assertSee('Viniloteca')->assertSee('$29,990.00')->assertDontSee('$31,990.00')->assertSee('Última vez disponible')->assertSee('Te avisamos por correo cuando esté nuevamente disponible.')->assertSee('Avísame cuando vuelva');
         $this->assertCount(1,$r->viewData('availabilityHistory'));
         $o->store->update(['active'=>false]);$this->get(AlbumUrl::route([$o->album,'vinyl']))->assertNotFound();
     }

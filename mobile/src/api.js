@@ -1,5 +1,5 @@
 import { read,write,clientToken } from './storage';
-const configured=import.meta.env.VITE_API_BASE_URL||'https://www.solodiscos.cl/api/v1/mobile';
+const configured=import.meta.env.VITE_API_BASE_URL||'https://solodiscos.com.mx/api/v1/mobile';
 export const base=configured.replace(/\/$/,'');
 export async function api(path,query={},options={}){
   const params=new URLSearchParams(Object.entries(query).filter(([,v])=>v!==''&&v!==null&&v!==undefined)), url=base+path+(params.size?'?'+params:'');

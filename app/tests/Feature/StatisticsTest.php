@@ -9,7 +9,7 @@ use App\Services\{StoreClient,CatalogImporter,OfferEvents,CatalogStatistics};
 class StatisticsTest extends TestCase {
     use RefreshDatabase;
     private function store(string $name='Tienda'): Store {
-        return Store::create(['name'=>$name,'url'=>'https://'.uniqid().'.example','platform'=>'shopify','currency'=>'CLP','logo_checked_at'=>now()]);
+        return Store::create(['name'=>$name,'url'=>'https://'.uniqid().'.example','platform'=>'shopify','currency'=>'MXN','logo_checked_at'=>now()]);
     }
     private function product(int $id=10,bool $stock=true,?string $price='19990'): array {
         return ['title'=>'Artist - Album '.$id,'handle'=>'album-'.$id,'product_type'=>'CD','variants'=>[
@@ -23,9 +23,9 @@ class StatisticsTest extends TestCase {
     }
     private function event(Store $store,string $title,string $type,string $date,array $extra=[]): Offer {
         $offer=Offer::create(['store_id'=>$store->id,'external_id'=>uniqid(),'title'=>$title,'format'=>$extra['format']??'cd',
-            'price'=>10000,'currency'=>'CLP','availability'=>'in_stock','url'=>'https://example.com/product']);
+            'price'=>10000,'currency'=>'MXN','availability'=>'in_stock','url'=>'https://example.com/product']);
         DB::table('offer_events')->insert($extra+['event_key'=>uniqid(),'store_id'=>$store->id,'offer_id'=>$offer->id,
-            'type'=>$type,'occurred_at'=>$date,'price'=>10000,'currency'=>'CLP','availability'=>'in_stock','initial_load'=>false,'historical'=>false]);
+            'type'=>$type,'occurred_at'=>$date,'price'=>10000,'currency'=>'MXN','availability'=>'in_stock','initial_load'=>false,'historical'=>false]);
         return $offer;
     }
     public function test_admin_can_open_executive_summary_market_and_exports(): void
@@ -42,7 +42,7 @@ class StatisticsTest extends TestCase {
         $this->import($store,[$this->product()]);$this->assertDatabaseCount('offer_events',1);
         $this->travel(1)->hours();$this->import($store,[$this->product(10,false,'18000'),$this->product(11)]);
         $this->assertDatabaseHas('offer_events',['type'=>'out_of_stock','previous_checked_at'=>'2026-11-26 10:00:00']);
-        $this->assertDatabaseHas('offer_events',['type'=>'price_changed','previous_price'=>19990,'price'=>18000,'currency'=>'CLP']);
+        $this->assertDatabaseHas('offer_events',['type'=>'price_changed','previous_price'=>19990,'price'=>18000,'currency'=>'MXN']);
         $this->assertDatabaseHas('offer_events',['type'=>'added','initial_load'=>false]);$this->assertDatabaseCount('offer_events',5);
         $this->travel(1)->hours();$this->import($store,[$this->product(10,true,'18000'),$this->product(11)]);
         $this->assertDatabaseHas('offer_events',['type'=>'restocked']);$this->import($store,[$this->product(10,true,'18000'),$this->product(11)]);
@@ -71,8 +71,8 @@ class StatisticsTest extends TestCase {
         $this->actingAs(User::factory()->create())->get(route('statistics.index',['section'=>'catalogo']))->assertOk()->assertSee('Vendidos')->assertSee('Posibles copias vendidas');
     }
     public function test_first_observation_without_stock_is_only_a_baseline_and_later_restock_is_counted(): void {
-        $store=$this->store();$offer=Offer::create(['store_id'=>$store->id,'external_id'=>'baseline','title'=>'Artist - Album','format'=>'cd','price'=>10000,'currency'=>'CLP','availability'=>'out_of_stock','url'=>'https://example.com/product']);
-        $current=['price'=>10000,'currency'=>'CLP','availability'=>'out_of_stock','created_at'=>now()];
+        $store=$this->store();$offer=Offer::create(['store_id'=>$store->id,'external_id'=>'baseline','title'=>'Artist - Album','format'=>'cd','price'=>10000,'currency'=>'MXN','availability'=>'out_of_stock','url'=>'https://example.com/product']);
+        $current=['price'=>10000,'currency'=>'MXN','availability'=>'out_of_stock','created_at'=>now()];
         app(OfferEvents::class)->record($offer,null,$current,null,false);
         $this->assertDatabaseHas('offer_events',['offer_id'=>$offer->id,'type'=>'added','initial_load'=>true]);
         $counts=app(CatalogStatistics::class)->summary(['store_id'=>$store->id,'from'=>now()->toDateString(),'to'=>now()->toDateString()])['counts'];$this->assertCount(0,$counts);
@@ -84,7 +84,7 @@ class StatisticsTest extends TestCase {
     }
     public function test_history_backfill_is_idempotent_and_does_not_invent_first_stock_transitions(): void {
         $store=$this->store();$offer=Offer::create(['store_id'=>$store->id,'external_id'=>'legacy','title'=>'Old album','format'=>'cd',
-            'price'=>18000,'currency'=>'CLP','availability'=>'in_stock','url'=>'https://example.com','created_at'=>'2026-11-25 09:00:00']);
+            'price'=>18000,'currency'=>'MXN','availability'=>'in_stock','url'=>'https://example.com','created_at'=>'2026-11-25 09:00:00']);
         ScrapeRun::create(['store_id'=>$store->id,'status'=>'success','finished_at'=>'2026-11-25 10:00:00']);
         foreach([['2026-11-25 09:00:00','in_stock',20000],['2026-11-26 09:00:00','out_of_stock',18000],['2026-11-26 10:00:00','in_stock',18000]] as [$date,$stock,$price])
             DB::table('offer_observations')->insert(['offer_id'=>$offer->id,'created_at'=>$date,'availability'=>$stock,'price'=>$price]);
