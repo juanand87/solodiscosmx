@@ -14,30 +14,34 @@ class EmmaCatalog extends MusiclabCatalog
     }
 
     protected function label(): string { return 'Emma'; }
+    protected function statePrefix(): string { return 'emma'; }
+    protected function pageSize(): int { return 100; }
+    protected function sourceKey(): string { return '_emma_collections'; }
 
     public function page(string $base,int $page,array $state): array
     {
-        if(!self::handles($base))throw new RuntimeException('Dominio Emma Record Store inválido.');
-        $phase=(int)($state['emma_phase']??0);
-        if($phase<count(self::COLLECTIONS)){
-            $slug=self::COLLECTIONS[$phase];$sourcePage=(int)($state['emma_collection_page']??1);
-            if($sourcePage>200)throw new RuntimeException('Colección Emma demasiado extensa; requiere revisión.');
+        if(!static::handles($base))throw new RuntimeException('Dominio de '.$this->label().' inválido.');
+        $prefix=$this->statePrefix();
+        $phase=(int)($state[$prefix.'_phase']??0);
+        if($phase<count(static::COLLECTIONS)){
+            $slug=static::COLLECTIONS[$phase];$sourcePage=(int)($state[$prefix.'_collection_page']??1);
+            if($sourcePage>200)throw new RuntimeException('Colección de '.$this->label().' demasiado extensa; requiere revisión.');
             $products=$this->get($base,'/collections/'.$slug.'/products.json',['limit'=>100,'page'=>$sourcePage]);
             foreach($products as $product){
                 $id=(string)($product['id']??'');
-                if(!ctype_digit($id) || isset($state['emma_membership'][$id][$slug]))throw new RuntimeException('Emma repitió productos en una colección. Se conserva el catálogo para revisión.');
-                $state['emma_membership'][$id][$slug]=true;
+                if(!ctype_digit($id) || isset($state[$prefix.'_membership'][$id][$slug]))throw new RuntimeException($this->label().' repitió productos en una colección. Se conserva el catálogo para revisión.');
+                $state[$prefix.'_membership'][$id][$slug]=true;
             }
-            if(count($products)<100){$state['emma_phase']=$phase+1;unset($state['emma_collection_page']);}
-            else $state['emma_collection_page']=$sourcePage+1;
-            return ['products'=>[],'state'=>$state,'preparing'=>true,'message'=>'Emma: preparando condición y exclusiones. Colección '.($phase+1).' de '.count(self::COLLECTIONS).' ('.$slug.'), página '.$sourcePage.'. '.count($state['emma_membership']??[]).' productos revisados; la importación empieza al terminar esta preparación.'];
+            if(count($products)<100){$state[$prefix.'_phase']=$phase+1;unset($state[$prefix.'_collection_page']);}
+            else $state[$prefix.'_collection_page']=$sourcePage+1;
+            return ['products'=>[],'state'=>$state,'preparing'=>true,'message'=>$this->label().': preparando condición y exclusiones. Colección '.($phase+1).' de '.count(static::COLLECTIONS).' ('.$slug.'), página '.$sourcePage.'. '.count($state[$prefix.'_membership']??[]).' productos revisados; la importación empieza al terminar esta preparación.'];
         }
-        $products=$this->get($base,'/products.json',['limit'=>100,'page'=>$page]);
+        $products=$this->get($base,'/products.json',['limit'=>$this->pageSize(),'page'=>$page]);
         foreach($products as &$product){
             $id=(string)($product['id']??'');
-            if(!ctype_digit($id)||isset($state['emma_product_ids'][$id]))throw new RuntimeException('Emma repitió productos entre páginas. Se conservan las publicaciones ausentes.');
-            $state['emma_product_ids'][$id]=true;
-            $product['_emma_collections']=array_keys($state['emma_membership'][$id]??[]);
+            if(!ctype_digit($id)||isset($state[$prefix.'_product_ids'][$id]))throw new RuntimeException($this->label().' repitió productos entre páginas. Se conservan las publicaciones ausentes.');
+            $state[$prefix.'_product_ids'][$id]=true;
+            $product[$this->sourceKey()]=array_keys($state[$prefix.'_membership'][$id]??[]);
         }
         unset($product);
         return ['products'=>$products,'state'=>$state,'preparing'=>false];

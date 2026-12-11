@@ -8,7 +8,7 @@ class MusiclabCatalog
 {
     public const EXCLUDED_COLLECTIONS = ['cassettes','accesorios'];
 
-    public function __construct(private StoreClient $client) {}
+    public function __construct(protected StoreClient $client) {}
 
     public static function handles(string $url): bool
     {
@@ -46,7 +46,15 @@ class MusiclabCatalog
 
     protected function get(string $base,string $path,array $query): array
     {
-        try{$data=$this->client->get($base,$path,$query,false);}
+        $data=$this->request(fn()=>$this->client->get($base,$path,$query,false));
+        $products=$data['products']??null;
+        if(!is_array($products)||!array_is_list($products)||count($products)>100)throw new RuntimeException($this->label().' no entregó una página válida de productos.');
+        return $products;
+    }
+
+    protected function request(callable $request): mixed
+    {
+        try{return $request();}
         catch(\Throwable $error){
             $http=$error instanceof \Illuminate\Http\Client\RequestException;
             $limited=$http?$error->response->status()===429:(bool)preg_match('/\bHTTP(?: request returned status code)?\s*:?[ ]*429\b/',$error->getMessage());
@@ -55,9 +63,6 @@ class MusiclabCatalog
             $seconds=is_string($header)&&ctype_digit($header)?(int)$header:(is_string($header)&&strtotime($header)!==false?strtotime($header)-time():60);
             throw new MusiclabRateLimit(max(60,$seconds),$error);
         }
-        $products=$data['products']??null;
-        if(!is_array($products)||!array_is_list($products)||count($products)>100)throw new RuntimeException($this->label().' no entregó una página válida de productos.');
-        return $products;
     }
 
     protected function label(): string { return 'Musiclab'; }
