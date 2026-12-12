@@ -14,7 +14,7 @@ class MeasureWebTraffic
         $traffic = app(WebTraffic::class);
         if ($traffic->excluded($request)) return $next($request);
         $marker = (string) $request->cookie(WebTraffic::COOKIE, '');
-        $confirmed = str_starts_with($marker, now('America/Santiago')->toDateString().'.') && str_ends_with($marker, '.ok');
+        $confirmed = str_starts_with($marker, now(config('app.timezone'))->toDateString().'.') && str_ends_with($marker, '.ok');
         $request->attributes->set('measure_visit', !$confirmed && !$traffic->automated($request));
         $response = $next($request);
         if ($response->getStatusCode() === 200 && str_contains($response->headers->get('Content-Type',''), 'text/html')) {

@@ -90,9 +90,9 @@ class StoreIntegrationTest extends TestCase {
         $this->withToken($otherKey)->getJson('/api/v1/woocommerce/dashboard'.$query)->assertOk()->assertJsonPath('conversion_rate',null);
         $this->withToken('invalid')->getJson('/api/v1/woocommerce/attributed-orders')->assertUnauthorized();
     }
-    public function test_attributed_sales_paginate_and_use_the_same_chilean_calendar_as_clicks(): void {
+    public function test_attributed_sales_paginate_and_use_the_same_mexican_calendar_as_clicks(): void {
         $account=$this->account();$key=$this->key($account);
-        // 00:30 UTC on the 21st is still the 20th in Santiago.
+        // 00:30 UTC on the 21st is still the 20th in Mexico City.
         for($i=0;$i<22;$i++)$this->withToken($key)->postJson('/api/v1/woocommerce/orders',$this->order(['external_id'=>(string)$i,'ordered_at'=>'2026-11-21T00:30:00Z','attributed_to_solodiscos'=>true]))->assertOk();
         $this->getJson('/api/v1/woocommerce/attributed-orders?from=2026-11-20&to=2026-11-20&page=2')->assertOk()->assertJsonPath('total',22)->assertJsonPath('last_page',2)->assertJsonCount(2,'data');
         $this->getJson('/api/v1/woocommerce/dashboard?from=2026-11-21&to=2026-11-21')->assertOk()->assertJsonPath('orders',0)->assertJsonPath('conversion_rate',null);

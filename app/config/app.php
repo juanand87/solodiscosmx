@@ -65,7 +65,7 @@ return [
     |
     */
 
-    'timezone' => 'America/Santiago',
+    'timezone' => env('APP_TIMEZONE', 'America/Mexico_City'),
 
     /*
     |--------------------------------------------------------------------------

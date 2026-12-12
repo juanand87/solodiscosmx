@@ -4,7 +4,7 @@
 <script src="{{ asset('store-directory.js') }}?v=1" defer></script>
 <div class="store-directory">
 <nav class="discovery-breadcrumb" aria-label="Ruta de navegación"><a href="{{ route('catalog') }}">Inicio</a><span aria-hidden="true">›</span><span>Tiendas de discos</span></nav>
-<div class="heading"><div><span class="eyebrow">DISTINTAS TIENDAS, UN CATÁLOGO</span><h1>Tiendas de discos en Chile</h1><p>Encuentra tu tienda, explora sus CDs y vinilos y compara precios.</p></div></div>
+<div class="heading"><div><span class="eyebrow">DISTINTAS TIENDAS, UN CATÁLOGO</span><h1>Tiendas de discos en México</h1><p>Encuentra tu tienda, explora sus CDs y vinilos y compara precios.</p></div></div>
 <form class="directory-tools" action="{{ route('public-stores.index') }}" method="get" role="search" aria-label="Buscar tiendas">
 <label class="directory-search"><span class="sr-only">Buscar tienda</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input name="q" maxlength="150" value="{{ request('q') }}" placeholder="Buscar tienda…"></label>
 <label class="directory-sort">Ordenar por<select name="sort" data-auto-submit><option value="name" @selected(request('sort','name')==='name')>Nombre A–Z</option><option value="products" @selected(request('sort')==='products')>Más productos</option></select></label>

@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><body style="font-family:Arial,sans-serif;color:#172638;max-width:600px;margin:auto;padding:28px">
-<p><strong>solodiscos.cl</strong></p><h1>{{ $confirmation?'Confirma tu aviso':'¡Tu disco está disponible!' }}</h1>
+<p><strong>solodiscos.com.mx</strong></p><h1>{{ $confirmation?'Confirma tu aviso':'¡Tu disco está disponible!' }}</h1>
 <p>{{ $disc }} · {{ $formatLabel }}</p>
 <p>{{ $confirmation?'Te avisamos por correo cuando esté nuevamente disponible. Confirma que solicitaste este aviso.':'Encontramos una oferta disponible para este disco. Revisa la tienda, edición, condición y precio antes de comprar; el stock puede cambiar.' }}</p>
 <p><a href="{{ $actionUrl }}" style="display:inline-block;padding:14px 22px;background:#c7ee70;color:#172638;border-radius:8px">{{ $confirmation?'Confirmar aviso':'Ver disponibilidad' }}</a></p>

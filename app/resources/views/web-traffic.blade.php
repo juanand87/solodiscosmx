@@ -1,6 +1,6 @@
 <section class="panel" aria-labelledby="web-traffic-title">
 <h2 id="web-traffic-title">Visitas diarias y búsquedas del sitio web</h2>
-<p class="muted">Se cuenta una visita por navegador y día en horario de Chile cuando la página permanece visible durante 0,8 segundos con JavaScript y cookies. Cada solicitud de un bot detectado se cuenta por separado. Las visitas anteriores al cambio se conservan en el histórico.</p>
+<p class="muted">Se cuenta una visita por navegador y día en horario de Ciudad de México cuando la página permanece visible durante 0,8 segundos con JavaScript y cookies. Cada solicitud de un bot detectado se cuenta por separado. Las visitas anteriores al cambio se conservan en el histórico.</p>
 <div class="statistics-cards" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><div class="panel"><span>Visitas confirmadas</span><strong>{{ number_format($traffic['confirmed'],0,',','.') }}</strong></div><div class="panel"><span>Solicitudes de bots</span><strong>{{ number_format($traffic['bots'],0,',','.') }}</strong></div>
 @if($traffic['legacy'] > 0)
 <div class="panel"><span>Visitas históricas sin verificar</span><strong>{{ number_format($traffic['legacy'],0,',','.') }}</strong></div>

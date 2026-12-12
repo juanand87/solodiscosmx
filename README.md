@@ -4,6 +4,8 @@ Versión mexicana basada en SoloDiscos.cl. Repositorio: https://github.com/juana
 
 La base inicial es una copia completa de `solodiscos` (estructura y datos); conserva el catálogo y la configuración de Chile hasta su adaptación a México. El respaldo y los datos permanecen fuera de Git. Conservar la clave `APP_KEY` original al importar esta réplica: hay campos cifrados que dependen de ella. Las sesiones y cachés de MX usan nombres propios.
 
+Los textos públicos, correos y directorio de tiendas usan México y el dominio solodiscos.com.mx. La moneda principal se presenta como peso mexicano (MXN), con centavos también en el gráfico. El calendario de estadísticas y las cookies diarias usan `America/Mexico_City` por defecto, configurable con `APP_TIMEZONE`; los datos históricos no se reescriben. Se conservan los correos de contacto ya configurados, la identidad real del operador y las monedas reales de conectores de otros países. Tras actualizar, ejecutar desde `app/` `php artisan config:clear`, `php artisan view:clear` y `php artisan config:cache`; reiniciar trabajadores permanentes si los hay. No requiere migraciones.
+
 ## Moneda de la versión mexicana
 
 La moneda predeterminada y los filtros de descuentos, rankings, comparaciones, SEO, búsquedas y API móvil son MXN. Los importes mexicanos conservan dos decimales y usan separadores como `1,175.50`; los datos estructurados y las respuestas API también conservan centavos. La moneda declarada por una fuente externa no se convierte ni se cambia por defecto: los conectores específicos de sitios chilenos siguen identificando sus importes reales como CLP.

@@ -36,12 +36,12 @@ class WebTraffic
     private function setMarker($response, string $marker): void
     {
         $response->headers->setCookie(Cookie::create(self::COOKIE, $marker,
-            now('America/Santiago')->endOfDay(), '/', null, request()->isSecure(), true, false, 'lax'));
+            now(config('app.timezone'))->endOfDay(), '/', null, request()->isSecure(), true, false, 'lax'));
     }
 
     public function record(Request $request, $response): void
     {
-        $day = now('America/Santiago')->toDateString();
+        $day = now(config('app.timezone'))->toDateString();
         try {
             if ($this->automated($request)) {
                 $this->increment($day, 'bot_requests');
@@ -63,7 +63,7 @@ class WebTraffic
 
     public function confirm(Request $request)
     {
-        $now = now('America/Santiago');
+        $now = now(config('app.timezone'));
         $day = $now->toDateString();
         $marker = (string) $request->cookie(self::COOKIE, '');
         if ($this->excluded($request) || $this->automated($request)

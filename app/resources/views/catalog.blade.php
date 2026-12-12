@@ -2,7 +2,7 @@
 @section('content')
 @php($isLanding=!request()->filled('q')&&!request()->filled('format')&&!request()->filled('condition')&&(int)request('page',1)===1)
 @if($isLanding) @include('storefront.home-hero') @else
-<div class="catalog-intro"><span class="eyebrow">ENCUENTRA TU PRÓXIMA ESCUCHA</span><h1>{{ request('q')?'Resultados para “'.request('q').'”':(request('format')==='vinyl'?'Vinilos en Chile: compara precios.':(request('format')==='cd'?'CDs en Chile: compara precios.':'Tu próxima colección empieza aquí.')) }}</h1><p>Distintas tiendas, todos los precios y una decisión que es tuya.</p></div>
+<div class="catalog-intro"><span class="eyebrow">ENCUENTRA TU PRÓXIMA ESCUCHA</span><h1>{{ request('q')?'Resultados para “'.request('q').'”':(request('format')==='vinyl'?'Vinilos en México: compara precios.':(request('format')==='cd'?'CDs en México: compara precios.':'Tu próxima colección empieza aquí.')) }}</h1><p>Distintas tiendas, todos los precios y una decisión que es tuya.</p></div>
 @endif
 @unless($isLanding)
 <form class="home-search mobile-catalog-search" role="search" method="get" action="{{ route('catalog') }}#catalogo">@foreach(request()->only('format','condition','sort','per_page') as $key=>$value)<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endforeach<label class="sr-only" for="mobile-query">Buscar un artista o álbum</label><input id="mobile-query" type="search" name="q" data-artist-autocomplete="{{ route('search.artists') }}" value="{{ request('q') }}" placeholder="Busca un artista o álbum…"><button type="submit" aria-label="Buscar en el catálogo">→</button></form>

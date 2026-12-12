@@ -20,7 +20,7 @@ class PortalAdminController extends Controller {
     }
     public function testSmtp(Request $r,PortalMail $mail){
         $data=$r->validate(['test_email'=>'required|email:rfc|max:254']);
-        try{$mail->configure();Mail::mailer('store_portal')->raw('Este correo confirma el envío de prueba desde SoloDiscos.cl.',fn($message)=>$message->to($data['test_email'])->subject('Prueba SMTP · SoloDiscos'));}
+        try{$mail->configure();Mail::mailer('store_portal')->raw('Este correo confirma el envío de prueba desde SoloDiscos.com.mx.',fn($message)=>$message->to($data['test_email'])->subject('Prueba SMTP · SoloDiscos'));}
         catch(\Throwable $e){return back()->withErrors(['smtp'=>'No se pudo enviar la prueba. Comprueba host, puerto, seguridad, usuario y contraseña. No se muestran detalles que puedan contener credenciales.']);}
         return back()->with('status','El servidor SMTP aceptó el correo de prueba. Comprueba su recepción y la carpeta de spam.');
     }

@@ -31,7 +31,7 @@ El enlace permite revisar el plan y el acuerdo; no activa la asociación automá
 @endif
 
 
-Equipo SoloDiscos Chile
-https://www.solodiscos.cl
+Equipo SoloDiscos México
+https://solodiscos.com.mx
 
 Las consultas y los clics no representan ventas confirmadas ni personas únicas. Se filtran bots conocidos, sesiones autenticadas del administrador y del portal, y repeticiones rápidas.

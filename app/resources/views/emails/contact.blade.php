@@ -1,4 +1,4 @@
-Nuevo mensaje desde el formulario de contacto de SoloDiscos.cl
+Nuevo mensaje desde el formulario de contacto de solodiscos.com.mx
 
 Motivo: {!! $topicLabel !!}
 Nombre: {!! $senderName !!}

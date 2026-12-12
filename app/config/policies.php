@@ -6,10 +6,10 @@ return [
         'compras' => [
             'title' => 'Cómo funciona SoloDiscos y las compras',
             'label' => 'Cómo funcionan las compras',
-            'intro' => 'Comparas en SoloDiscos.cl y compras directamente en el sitio de cada tienda.',
+            'intro' => 'Comparas en SoloDiscos.com.mx y compras directamente en el sitio de cada tienda.',
             'sections' => [
                 ['title' => 'Nuestro papel', 'paragraphs' => [
-                    'SoloDiscos.cl es un buscador y comparador de publicaciones de CDs y vinilos de tiendas independientes. No vendemos los discos, no recibimos los pagos de tus compras, no procesamos pedidos y no reservamos existencias.',
+                    'SoloDiscos.com.mx es un buscador y comparador de publicaciones de CDs y vinilos de tiendas independientes. No vendemos los discos, no recibimos los pagos de tus compras, no procesamos pedidos y no reservamos existencias.',
                     'Al seleccionar «Ver tienda» o «Ver en tienda», accederás al sitio del vendedor. La compra se realiza allí, con los medios de pago y las condiciones que informe esa tienda.',
                 ]],
                 ['title' => 'Antes de comprar', 'items' => [
@@ -59,7 +59,7 @@ return [
         'privacidad' => [
             'title' => 'Privacidad y uso de cookies',
             'label' => 'Privacidad y cookies',
-            'intro' => 'Conoce qué información se utiliza cuando buscas y comparas discos en SoloDiscos.cl y cómo controlar los datos de tu navegación.',
+            'intro' => 'Conoce qué información se utiliza cuando buscas y comparas discos en SoloDiscos.com.mx y cómo controlar los datos de tu navegación.',
             'sections' => [
                 ['title' => 'Navegar y buscar discos', 'paragraphs' => [
                     'Puedes explorar el catálogo, buscar artistas y álbumes y comparar precios sin crear una cuenta de comprador. SoloDiscos no solicita datos bancarios ni números de tarjetas para usar el buscador.',
@@ -91,7 +91,7 @@ return [
                     'Este almacenamiento permanece en tu navegador durante la sesión de la pestaña. Puedes eliminarlo con las opciones de privacidad del navegador.',
                 ]],
                 ['title' => 'Estadísticas de uso', 'paragraphs' => [
-                    'Medimos un navegador por día mediante una cookie propia que caduca al terminar el día en horario de Chile. No identifica a una persona ni permite reconocerla entre días. El control de repeticiones usa temporalmente una huella no reversible de la sesión y del día. Los totales diarios no guardan IP ni identificadores de usuarios. Usar otro navegador o borrar cookies puede producir otro registro.',
+                    'Medimos un navegador por día mediante una cookie propia que caduca al terminar el día en horario de Ciudad de México. No identifica a una persona ni permite reconocerla entre días. El control de repeticiones usa temporalmente una huella no reversible de la sesión y del día. Los totales diarios no guardan IP ni identificadores de usuarios. Usar otro navegador o borrar cookies puede producir otro registro.',
                     'Guardamos los textos enviados al buscador y sus filtros, agrupados por día, origen, término y cantidad de veces, incluyendo consultas sin resultados. No los vinculamos a cuentas ni a visitantes. No escribas datos personales en el buscador. No contamos las sugerencias del autocompletado ni las páginas siguientes y filtramos recargas de la misma consulta durante 30 segundos. Los informes están disponibles únicamente para la administración y se conservan como estadísticas para mejorar el catálogo.',
                     'Las páginas públicas incorporan Google Tag Manager para gestionar etiquetas de medición. Según las etiquetas publicadas, Google puede recibir información técnica de la navegación, las páginas visitadas y las interacciones; las etiquetas de Analytics pueden utilizar cookies propias para medir visitas. Puedes limitar esta medición mediante las opciones de privacidad, cookies y bloqueo de contenido de tu navegador.',
                     'Registramos contadores diarios de consultas de fichas y clics en enlaces de productos para conocer el interés por los discos y mejorar el comparador. Estos contadores no contienen nombres, correos, números de tarjetas ni perfiles individuales de compradores.',
@@ -113,7 +113,7 @@ return [
                     'Para consultar por el uso de tus datos o solicitar su acceso, rectificación o eliminación, utiliza el formulario de contacto y selecciona Privacidad y datos personales. Explica tu solicitud sin enviar claves ni información bancaria.',
                 ], 'contact'=>true],
                 ['title' => 'Responsable del sitio', 'paragraphs' => [
-                    'SoloDiscos.cl es operado por Articulos Musicales Juan Fica Sepulveda EIRL, RUT 76.879.846-K. Las consultas relacionadas con esta política se reciben mediante el formulario de contacto, dirigido a contacto@solodiscos.cl.',
+                    'SoloDiscos.com.mx es operado por Articulos Musicales Juan Fica Sepulveda EIRL, RUT 76.879.846-K. Las consultas relacionadas con esta política se reciben mediante el formulario de contacto, dirigido a contacto@solodiscos.cl.',
                 ], 'contact'=>true],
             ],
         ],
@@ -123,7 +123,7 @@ return [
             'intro' => 'Cómo protegemos la navegación en SoloDiscos y cómo comunicar un problema de seguridad.',
             'sections' => [
                 ['title' => 'Protección del sitio', 'paragraphs' => [
-                    'SoloDiscos.cl utiliza HTTPS para proteger la comunicación con el sitio. Los formularios incorporan protección frente a envíos no autorizados y límites de solicitudes para reducir abusos.',
+                    'SoloDiscos.com.mx utiliza HTTPS para proteger la comunicación con el sitio. Los formularios incorporan protección frente a envíos no autorizados y límites de solicitudes para reducir abusos.',
                     'Las funciones privadas requieren autenticación y controles de acceso. Las medidas de protección reducen riesgos, pero no garantizan la ausencia de incidentes.',
                 ]],
                 ['title' => 'Compras y pagos', 'paragraphs' => [

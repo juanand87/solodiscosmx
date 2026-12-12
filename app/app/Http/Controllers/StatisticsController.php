@@ -28,7 +28,7 @@ class StatisticsController extends Controller {
         return response()->streamDownload(function()use($stats,$filters){
             $file=fopen('php://output','w');fwrite($file,"\xEF\xBB\xBF");
             $write=function(array $row)use($file){fputcsv($file,array_map([CatalogStatistics::class,'csvCell'],$row),';','"','');};
-            $write(['Fecha detección (America/Santiago)','Movimiento','Tienda','Artista','Álbum','Título tienda','Formato','Precio anterior','Precio registrado','Moneda',
+            $write(['Fecha detección ('.config('app.timezone').')','Movimiento','Tienda','Artista','Álbum','Título tienda','Formato','Precio anterior','Precio registrado','Moneda',
                 'Disponibilidad anterior','Disponibilidad registrada','Comprobación anterior','Carga inicial','Historial recuperado','URL tienda',
                 'Stock anterior','Stock registrado','Posibles copias vendidas','Origen de la estimación']);
             try {foreach($stats->listing($filters)->cursor() as $event){

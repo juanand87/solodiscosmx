@@ -17,7 +17,7 @@ class WebTrafficTest extends TestCase
         return Offer::create(['store_id'=>$store->id,'album_id'=>$album->id,'external_id'=>'1','title'=>'Queen Jazz','format'=>'cd','condition'=>'new','price'=>10000,'currency'=>'MXN','availability'=>'in_stock','checked_at'=>now(),'url'=>'https://shop.example/disc']);
     }
     public function test_first_public_page_counts_one_browser_daily_and_cookie_avoids_repeated_database_work():void {
-        $this->travelTo(now('America/Santiago')->setDate(2026,12,2)->setTime(23,50));
+        $this->travelTo(now(config('app.timezone'))->setDate(2026,12,2)->setTime(23,50));
         $first=$this->get('/contacto',$this->agent)->assertOk()->assertCookie(WebTraffic::COOKIE);
         $marker=$first->getCookie(WebTraffic::COOKIE)->getValue();
         $this->assertDatabaseCount('web_traffic_days',0);

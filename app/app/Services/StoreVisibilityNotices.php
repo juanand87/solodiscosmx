@@ -12,9 +12,9 @@ class StoreVisibilityNotices {
         return null;
     }
     public function snapshot(Store $store):array {
-        $end=now('America/Santiago');$from=$end->copy()->startOfDay()->subDays(59);
+        $end=now(config('app.timezone'));$from=$end->copy()->startOfDay()->subDays(59);
         $started=DB::table('engagement_state')->where('id',1)->value('started_at');
-        $measured=$started?Carbon::parse($started,config('app.timezone'))->timezone('America/Santiago'):null;
+        $measured=$started?Carbon::parse($started,config('app.timezone'))->timezone(config('app.timezone')):null;
         $actualFrom=$measured?$from->copy()->max($measured->copy()->startOfDay()):$from;
         $metrics=DB::table('engagement_days')->where('engagement_days.store_id',$store->id)->whereIn('engagement_days.format',['cd','vinyl'])->whereBetween('engagement_days.day',[$actualFrom->toDateString(),$end->toDateString()]);
         $counts=(clone $metrics)->select('kind')->selectRaw('SUM(total) as total')->groupBy('kind')->pluck('total','kind');

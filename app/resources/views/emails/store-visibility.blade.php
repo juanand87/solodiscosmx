@@ -3,7 +3,7 @@
 <body style="margin:0;background:#f3f6f1;color:#17251e;font-family:Arial,sans-serif;font-size:16px;line-height:1.6">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;background:white;border-radius:16px"><tr><td style="padding:28px">
-<p style="font-size:25px;font-weight:bold;margin-top:0">solodiscos.cl<span style="color:#80a625">●</span></p>
+<p style="font-size:25px;font-weight:bold;margin-top:0">solodiscos.com.mx<span style="color:#80a625">●</span></p>
 <p>Hola, equipo de <strong>{{ $data['store_name'] }}</strong>:</p>
 <p>SoloDiscos conecta a coleccionistas y amantes de la música con discos, comparaciones de precios y tiendas donde encontrar su próxima compra.</p>
 @if($data['views']>0 || $data['clicks']>0)
@@ -36,7 +36,7 @@
 <p style="font-size:13px">El enlace permite revisar el plan y el acuerdo; no activa la asociación automáticamente. Si todavía no tienen una cuenta, pueden registrarse con un correo del dominio de su tienda.</p>
 @endif
 
-<p>Sigamos haciendo crecer juntos el mercado de la música en Chile.</p>
-<p><strong>Equipo SoloDiscos Chile</strong><br><a href="https://www.solodiscos.cl" style="color:#194c32">www.solodiscos.cl</a></p>
+<p>Sigamos haciendo crecer juntos el mercado de la música en México.</p>
+<p><strong>Equipo SoloDiscos México</strong><br><a href="https://solodiscos.com.mx" style="color:#194c32">solodiscos.com.mx</a></p>
 <p style="font-size:12px;color:#59675e;border-top:1px solid #dfe5dc;padding-top:16px">Las estadísticas corresponden a la actividad registrada en SoloDiscos y no representan ventas confirmadas ni personas únicas. Se filtran bots conocidos, sesiones autenticadas del administrador y del portal, y repeticiones rápidas.</p>
 </td></tr></table></td></tr></table></body></html>

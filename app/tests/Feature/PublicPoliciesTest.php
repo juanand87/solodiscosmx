@@ -27,13 +27,13 @@ class PublicPoliciesTest extends TestCase {
 
     public function test_policies_are_public_and_linked_from_the_footer(): void {
         foreach(config('policies.pages') as $slug=>$policy){
-            $response=$this->get(route('policies.show',$slug))->assertOk()->assertSee($policy['title'])->assertSee('SoloDiscos.cl');
+            $response=$this->get(route('policies.show',$slug))->assertOk()->assertSee($policy['title'])->assertSee('SoloDiscos.com.mx');
             foreach(array_keys(config('policies.pages')) as $linked)$response->assertSee(route('policies.show',$linked));
             $response->assertSee('aria-current="page"',false)->assertDontSee('href="mailto:',false);
         }
         $this->get('/politicas/inexistente')->assertNotFound();
         $this->get('/politicas/../.env')->assertNotFound();
-        $this->get('/')->assertOk()->assertSee(route('policies.show','compras'))->assertSee('SoloDiscos no vende los discos ni recibe el pago de tus compras.');
+        $this->get('/')->assertOk()->assertSee(route('policies.show','compras'))->assertSee('SoloDiscos no vende los discos ni recibe el pago de tus compras.')->assertSee('tiendas de México')->assertDontSee('tiendas de Chile');
     }
 
     public function test_purchase_notice_is_visible_on_album_and_price_comparisons(): void {

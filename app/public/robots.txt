@@ -6,4 +6,4 @@ Disallow: /tiendas/
 Disallow: /ir/
 Disallow: /up
 
-Sitemap: https://www.solodiscos.cl/sitemap.xml
+Sitemap: https://solodiscos.com.mx/sitemap.xml

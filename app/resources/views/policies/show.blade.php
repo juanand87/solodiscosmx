@@ -3,7 +3,7 @@
 @section('content')
 <link rel="stylesheet" href="{{ asset('policies.css') }}?v=1">
 <div class="policy-layout">
-<header class="policy-header"><span class="eyebrow">Información sobre SoloDiscos.cl</span><h1>{{ $policy['title'] }}</h1><p class="policy-intro">{{ $policy['intro'] }}</p><small>Última actualización: {{ config('policies.updated_at') }}</small></header>
+<header class="policy-header"><span class="eyebrow">Información sobre SoloDiscos.com.mx</span><h1>{{ $policy['title'] }}</h1><p class="policy-intro">{{ $policy['intro'] }}</p><small>Última actualización: {{ config('policies.updated_at') }}</small></header>
 <nav class="policy-navigation" aria-label="Políticas de SoloDiscos">
 @foreach((config('policies.pages') ?? []) as $key=>$page)<a href="{{ route('policies.show',$key) }}" @if($key===$slug) aria-current="page" @endif>{{ $page['label'] }}</a>@endforeach
 </nav>
