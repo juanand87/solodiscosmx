@@ -6,6 +6,8 @@ use RuntimeException;
 
 class EmmaCatalog extends MusiclabCatalog
 {
+    protected const TITLE_SEPARATOR = '/\s+[-\x{2013}\x{2014}]\s+/u';
+
     public const COLLECTIONS = ['catalogo','pre-owned','preventa','accesorios','bocinas','tornamesas'];
 
     public static function handles(string $url): bool

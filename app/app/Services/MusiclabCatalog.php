@@ -6,7 +6,9 @@ use RuntimeException;
 
 class MusiclabCatalog
 {
-    public const EXCLUDED_COLLECTIONS = ['cassettes','accesorios'];
+    public const EXCLUDED_COLLECTIONS = ['cassettes','accesorios','tornamesas-y-accesorios'];
+
+    protected const TITLE_SEPARATOR = '/\s+[-\x{2013}\x{2014}:]\s+/u';
 
     public function __construct(protected StoreClient $client) {}
 
@@ -70,7 +72,7 @@ class MusiclabCatalog
     public function enrich(string $title,array $source): array
     {
         $original=html_entity_decode($source['product_title']??$title,ENT_QUOTES|ENT_HTML5,'UTF-8');
-        $parts=preg_split('/\s+[-–—]\s+/u',$original,2);
+        $parts=preg_split(static::TITLE_SEPARATOR,$original,2);
         unset($source['artist'],$source['album']);
         $source['identity_pending']=count($parts)!==2;
         $source['identity_evidence']='Musiclab: artista y álbum separados en el título original; no se infieren correcciones ortográficas.';
@@ -87,7 +89,7 @@ class MusiclabCatalog
         foreach((array)($source['tags']??[]) as $tag)if(is_string($tag))$texts[]=$tag;
         $context=Str::lower(Str::ascii(implode(' ',$texts)));
         if(preg_match('/\b(?:cassettes?|casetes?|accesorios?|accessor(?:y|ies)|tornamesas?|turntables?|outer sleeves?|inner sleeves?|record sleeves?|fundas?|slipmats?|stylus|cartridges?|agujas?)\b/',$context)){
-            $source['catalog_exclusion']='Musiclab: cassette o accesorio fuera del catálogo de CDs y vinilos.';
+            $source['catalog_exclusion']='Musiclab: cassette, tornamesa o accesorio fuera del catálogo de CDs y vinilos.';
         }
         return $source;
     }

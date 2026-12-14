@@ -47,7 +47,7 @@ class CatalogImporter {
         try {
             $shopifyCollections=$store->platform==='shopify'?(config('scraping.shopify_collections',[])[parse_url($store->url,PHP_URL_HOST)]??[]):[];
             $shopifyHost=preg_replace('/^www\./i','',parse_url($store->url,PHP_URL_HOST)??'');
-            $shopifyUntilEmpty=$isSalvaje || $store->platform==='shopify' && (config('scraping.shopify_catalogs',[])[$shopifyHost]['until_empty']??false);
+            $shopifyUntilEmpty=$isMusiclab || $isSalvaje || $store->platform==='shopify' && (config('scraping.shopify_catalogs',[])[$shopifyHost]['until_empty']??false);
             $shopifyIds=[];
             $reported=0;$cdmaniaTotal=null;$cdmaniaIds=[];$batchStarted=microtime(true);
             $wooSettings=$store->platform==='woocommerce'?(config('scraping.woocommerce_catalogs',[])[parse_url($store->url,PHP_URL_HOST)]??[]):[];
