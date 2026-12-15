@@ -39,14 +39,21 @@ class EmmaCatalog extends MusiclabCatalog
             return ['products'=>[],'state'=>$state,'preparing'=>true,'message'=>$this->label().': preparando condición y exclusiones. Colección '.($phase+1).' de '.count(static::COLLECTIONS).' ('.$slug.'), página '.$sourcePage.'. '.count($state[$prefix.'_membership']??[]).' productos revisados; la importación empieza al terminar esta preparación.'];
         }
         $products=$this->get($base,'/products.json',['limit'=>$this->pageSize(),'page'=>$page]);
-        foreach($products as &$product){
+        $freshProducts=[];$overlaps=0;
+        foreach($products as $product){
             $id=(string)($product['id']??'');
-            if(!ctype_digit($id)||isset($state[$prefix.'_product_ids'][$id]))throw new RuntimeException($this->label().' repitió productos entre páginas. Se conservan las publicaciones ausentes.');
+            if(!ctype_digit($id))throw new RuntimeException($this->label().' entregó un producto sin identificador válido. Se conservan las publicaciones ausentes.');
+            if(isset($state[$prefix.'_product_ids'][$id])){
+                if($prefix!=='salvaje')throw new RuntimeException($this->label().' repitió productos entre páginas. Se conservan las publicaciones ausentes.');
+                $overlaps++;continue;
+            }
             $state[$prefix.'_product_ids'][$id]=true;
             $product[$this->sourceKey()]=array_keys($state[$prefix.'_membership'][$id]??[]);
+            $freshProducts[]=$product;
         }
-        unset($product);
-        return ['products'=>$products,'state'=>$state,'preparing'=>false];
+        if($products && !$freshProducts)throw new RuntimeException($this->label().' repitió una página completa sin productos nuevos. Se conservan las publicaciones ausentes.');
+        if($overlaps)$state['pagination_overlaps']=(int)($state['pagination_overlaps']??0)+$overlaps;
+        return ['products'=>$freshProducts,'state'=>$state,'preparing'=>false];
     }
 
     public function enrich(string $title,array $source,string $description=''): array

@@ -14,7 +14,8 @@ class ScrapeDispatcher {
             $salvaje=$store->platform==='shopify' && SalvajeCatalog::handles($store->url);
             $previous=$store->platform==='mixup'||$musiclab||$emma||$selecto||$salvaje?$store->runs()->latest('id')->first():null;
             $resumeMixup=$previous && $store->platform==='mixup' && !empty($previous->continuation_state['mixup_cursor']) && MixupCatalog::isTransientError($previous->message??'');
-            $resumeMusiclab=$previous && ($musiclab||$emma||$selecto||$salvaje) && preg_match('/\bHTTP 429\b/',$previous->message??'');
+            $resumeMusiclab=$previous && (($musiclab||$emma||$selecto||$salvaje) && preg_match('/\bHTTP 429\b/',$previous->message??'')
+                || $musiclab && preg_match('/\bHTTP(?: request returned status code)?\s*:?[ ]*401\b/',$previous->message??''));
             if($previous && $previous->status==='failed' && $previous->started_at && ($resumeMixup||$resumeMusiclab)){
                 $state=$previous->continuation_state;
                 unset($state['mixup_retries']);

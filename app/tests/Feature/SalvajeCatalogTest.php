@@ -83,4 +83,15 @@ class SalvajeCatalogTest extends TestCase
         $source=app(SalvajeCatalog::class)->enrich('Album only',['vendor'=>'Label'],"<p>Formato: CD</p>");
         $this->assertTrue($source['identity_pending']);$this->assertArrayNotHasKey('artist',$source);$this->assertSame('cd',$source['declared_primary_format']);
     }
+    public function test_partial_overlap_imports_new_products_but_never_reconciles_absences(): void {
+        $store=$this->store();
+        $old=Offer::create(['store_id'=>$store->id,'external_id'=>'old','title'=>'Old','format'=>'vinyl','currency'=>'MXN','availability'=>'in_stock','checked_at'=>now()->subDay(),'url'=>$store->url.'/products/old']);
+        $this->client([1=>[$this->product(1)],2=>[$this->product(1),$this->product(2)],3=>[$this->product(3)]]);
+        $run=$this->finish(ScrapeRun::create(['store_id'=>$store->id,'started_at'=>now(),'continuation_state'=>['salvaje_phase'=>count(SalvajeCatalog::COLLECTIONS)]]));
+        $this->assertSame('warning',$run->status,$run->message);
+        $this->assertSame(4,$run->current_page);$this->assertSame(3,$run->imported);
+        $this->assertSame(1,$run->continuation_state['pagination_overlaps']);
+        $this->assertSame(3,$store->offers()->whereIn('external_id',['1001','1002','1003'])->count());
+        $this->assertNull($old->fresh()->missing_since);$this->assertSame('in_stock',$old->fresh()->availability);
+    }
 }

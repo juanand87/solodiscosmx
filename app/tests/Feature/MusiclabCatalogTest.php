@@ -194,4 +194,26 @@ class MusiclabCatalogTest extends TestCase
         $this->assertSame($album->id,$manual->fresh()->album_id);$this->assertSame('out_of_stock',$manual->fresh()->availability);
         $this->assertFalse($manual->fresh()->isPublished());
     }
+
+    public function test_401_retains_progress_and_manual_extract_resumes_legacy_and_current_errors(): void
+    {
+        Queue::fake();$store=$this->store();$store->update(['next_page'=>55]);
+        $state=['musiclab_phase'=>count(MusiclabCatalog::EXCLUDED_COLLECTIONS),'musiclab_product_ids'=>['1'=>true]];
+        $run=ScrapeRun::create(['store_id'=>$store->id,'started_at'=>now(),'imported'=>2059,'continuation_state'=>$state]);
+        $client=\Mockery::mock(StoreClient::class);
+        $client->shouldReceive('get')->withArgs(fn($b,$p,$q,$r)=>$p==='/products.json' && $q['page']===55)->once()->andThrow(new RequestException(new Response(new \GuzzleHttp\Psr7\Response(401))));
+        $this->app->instance(StoreClient::class,$client);
+        app(CatalogImporter::class)->run($run);
+        $this->assertSame('failed',$run->fresh()->status);
+        $this->assertStringContainsString('HTTP 401',$run->fresh()->message);
+        Queue::assertNothingPushed();
+        foreach([$run->fresh()->message,'HTTP request returned status code 401','La tienda respondió HTTP 401. Puedes reintentar después; se conservó el progreso.'] as $message){
+            $run->refresh();
+            $run->update(['status'=>'failed','message'=>$message,'finished_at'=>now()]);
+            $this->assertTrue(app(ScrapeDispatcher::class)->dispatch($store));
+            $this->assertSame('queued',$run->fresh()->status);$this->assertSame(2059,$run->fresh()->imported);
+            $this->assertSame($state,$run->fresh()->continuation_state);$this->assertEquals(55,$store->fresh()->next_page);
+            $this->assertDatabaseCount('scrape_runs',1);
+        }
+    }
 }

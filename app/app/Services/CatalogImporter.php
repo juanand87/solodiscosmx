@@ -297,6 +297,7 @@ class CatalogImporter {
         } catch (\Throwable $e) {
             if($this->discogsNewIds){$ids=$this->discogsNewIds;$this->discogsNewIds=[];try{app(DiscogsArtistRuns::class)->enqueue($ids);}catch(\Throwable $queueError){report($queueError);}}
             $message=$e->getMessage();
+            if($isMusiclab && preg_match('/\bHTTP(?: request returned status code)?\s*:?[ ]*401\b/',$message))$message='Musiclab rechazó la consulta del catálogo (HTTP 401). Se conservan el avance y las publicaciones existentes. Usa Extraer ahora para reintentar el lote guardado; si persiste, el acceso debe restablecerse antes de continuar.';
             if(NinetyNineRecords::handles($store->url) && preg_match('/\b403\b/',$message))$message='99 Records bloqueó el acceso automático (HTTP 403). Se requiere habilitar el acceso del servidor o acordar un feed de catálogo con la tienda. Se conservan las publicaciones existentes.';
             $run->update(['status'=>'failed','imported'=>$previousImported+count($seen),'message'=>mb_substr($message,0,2000),'finished_at'=>now()]);
         }
